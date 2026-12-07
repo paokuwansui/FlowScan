@@ -31,7 +31,7 @@ BEACON_ID = globals().get("BEACON_ID") or sec.token_hex(8)
 BREAK_FLAG = False
 CONN_KEY = MASTER_KEY
 
-# ── 模块短名契约: 植入端模块(set_host/set_key/fork/shell)与
+# ── 模块短名契约(D2): 植入端模块(set_host/set_key/fork/shell)与
 # uplevel 升级代码(transport_base)依赖这些全局名,勿改 ──
 _D = BEACON_ID            # 当前 beacon id
 _H = HOST                 # server 地址(set_host 模块修改,connect_transport 读取)
@@ -162,7 +162,7 @@ _ACTIVE_LOCK = thr.Lock()
 _RECORDS = {}        # task_id -> {"output","error","ts"}(record 型任务: 只记录不上报)
 _RECORDS_LOCK = thr.Lock()
 
-# ── 任务执行隔离: 下发代码不再与植入物共享命名空间 ──
+# ── 任务执行隔离(D3): 下发代码不再与植入物共享命名空间 ──
 # 每个任务拿到自己的一份 globals(浅拷贝)+ 显式接口 _glb_API。这样任务里
 # `f=1`、`with open(...) as f:` 这类手写变量名再也顶不掉植入物运行时(此前
 # 会覆盖植入物的模块/函数名, 下一步睡眠/收发就崩, 2026-09-28)。
@@ -235,7 +235,7 @@ _API = _ApiProxy(globals())
 
 
 def _task_ns():
-    """构造一个任务的执行命名空间（专用 globals, 见上面说明）。"""
+    """构造一个任务的执行命名空间(专用 globals, 见上面 D3 说明)。"""
     ns = dict(globals())
     ns["_glb_API"] = _API
     ns["globals"] = lambda: _API     # 老写法 globals()["_I"]=30 继续穿透

@@ -14,7 +14,8 @@ echo "[xray] config listen address: $LISTEN_ADDR"
 # 检查 ./bin/xray/xray 或 /usr/local/bin/xray 是否存在
 XRAY_BIN=""
 if [ -f "./bin/xray/xray" ]; then
-    XRAY_BIN="./bin/xray/xray"
+    # 必须是绝对路径: 下面会 cd 到 ./bin/xray 再 exec, 相对路径会被二次拼接
+    XRAY_BIN="$(cd ./bin/xray && pwd)/xray"
 elif [ -f "/usr/local/bin/xray" ]; then
     XRAY_BIN="/usr/local/bin/xray"
 else
@@ -26,7 +27,7 @@ else
     rm -f xray.zip
     chmod +x xray
     cd "$SCRIPT_DIR"
-    XRAY_BIN="./bin/xray/xray"
+    XRAY_BIN="$(cd ./bin/xray && pwd)/xray"
     echo "[xray] 安装完成"
 fi
 

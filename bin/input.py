@@ -107,7 +107,7 @@ def extract_assets_by_policy(text: str) -> dict[str, list[str]]:
     for char in [",", '"', "'", "{", "}", "[", "]"]:
         normalized_text = normalized_text.replace(char, "\n")
         
-    # 按行切分并剥离两端空格，同时移除前后残留的冒号（洗掉类似 JSON 键值对中间的：干扰）
+    # 按行切分并剥离两端空格，同时移除前后残留的冒号（洗掉类似 JSON 键值对中间的 : 干扰）
     raw_lines = []
     for line in normalized_text.split("\n"):
         clean_line = line.strip().strip(":")

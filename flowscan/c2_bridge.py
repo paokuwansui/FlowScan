@@ -152,8 +152,17 @@ def init_c2(project_root: str, config_file: str = "config.json"):
             return None
         config_path = os.path.join(project_root, config_file)
         if not os.path.isfile(config_path):
-            _C2_INIT_ERROR = f"C2 配置不存在: {config_path}"
-            return None
+            # 首次部署: 仓库不含运行时配置(.gitignore 排除), 用出厂默认值生成一份。
+            # implant_key/client_key 保持空, 由 PyExec2Server 首次启动自动生成并写回,
+            # 因此仓库里永远不需要携带任何真实密钥。
+            try:
+                from dataclasses import asdict as _asdict
+                from server.core.config import ServerConfig as _SC
+                with open(config_path, "w", encoding="utf-8") as _f:
+                    json.dump(_asdict(_SC()), _f, ensure_ascii=False, indent=2)
+            except Exception as exc:
+                _C2_INIT_ERROR = f"C2 配置不存在且自动生成失败: {exc}"
+                return None
         try:
             config = load_config(config_path)
             # 端口合并:config.yaml 的 c2.server_port / c2.client_port 优先覆盖(改外层配置免重建镜像)

@@ -32,7 +32,7 @@ services:
       retries: 6
       start_period: 30s
     volumes:
-      - ./config.yaml:/app/config.yaml          # 随机化需可写,不加：ro
+      - ./config.yaml:/app/config.yaml          # 随机化需可写,不加 :ro
       - ./state_snapshots:/app/state_snapshots
       - ./reports:/app/reports
       - ./skills:/app/skills                    # Skill 库(Agent load_skill 用)

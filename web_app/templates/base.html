@@ -108,7 +108,7 @@ console.log("%cFlowScan web build " + window.FS3_BUILD, "color:#22d3ee");
     })();
 
     /* 导航下拉:点击一级项切换 .open(触屏/键盘可用),点击外部关闭。
-       桌面 hover 与：focus-within 保持原行为,三者叠加互不干扰 */
+       桌面 hover 与 :focus-within 保持原行为,三者叠加互不干扰 */
     (function () {
         document.querySelectorAll('.nav-dropdown > a').forEach(function (a) {
             a.addEventListener('click', function (e) {

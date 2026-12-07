@@ -1,5 +1,5 @@
 """
-server/module_meta.py — 模块元数据共享解析层 
+server/module_meta.py — 模块元数据共享解析层 (D4)
 
 用 AST 解析模块文件，替换 docstring 正则 (M1/M3 解决)。
 纯函数、无 I/O、可单测。module_loader 与 server_module_loader 共用。

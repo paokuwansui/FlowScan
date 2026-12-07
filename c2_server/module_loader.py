@@ -1,5 +1,5 @@
 """
-server/module_loader.py — 植入模块加载器 v2 
+server/module_loader.py — 植入模块加载器 v2 (D1/D4)
 
 模块格式 v2 (5.1):
   - 元数据: 顶层 MODULE dict（module_meta.parse_meta，AST 解析，替换 docstring 正则）

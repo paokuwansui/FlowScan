@@ -31,8 +31,15 @@ done
 CONFIG_PATH="${CONFIG_PATH:-${PROJECT_DIR}/config.yaml}"
 
 if [ ! -f "${CONFIG_PATH}" ]; then
-    echo "[up] config.yaml 不存在: ${CONFIG_PATH}" >&2
-    exit 1
+    # 首次部署: 仓库只带 config.yaml.example(.gitignore 排除真配置), 这里自动生成,
+    # 下面的随机化步骤会立刻把占位口令换成新随机值, 无需手工 cp。
+    if [ -f "${PROJECT_DIR}/config.yaml.example" ]; then
+        cp "${PROJECT_DIR}/config.yaml.example" "${CONFIG_PATH}"
+        echo "[up] config.yaml 不存在, 已从 config.yaml.example 生成: ${CONFIG_PATH}"
+    else
+        echo "[up] config.yaml 不存在且无 config.yaml.example 可复制: ${CONFIG_PATH}" >&2
+        exit 1
+    fi
 fi
 
 # ── 1. 随机化密钥(每次 up 换新密码,容器重启不再变)──

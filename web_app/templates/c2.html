@@ -2124,13 +2124,13 @@ async function openBeaconDetail(bid) {
         document.getElementById('bd-title').textContent = 'Beacon ' + b.client_id;
         const lines = [
             'client_id : ' + b.client_id,
-            '用户：' + (b.sys_user || '-') + ' @ ' + (b.sys_os || '-'),
-            '平台：' + (b.sys_platform || '-'),
+            '用户      : ' + (b.sys_user || '-') + ' @ ' + (b.sys_os || '-'),
+            '平台      : ' + (b.sys_platform || '-'),
             'via       : ' + (b.via || '直连') + (b.is_fork ? ' (fork)' : '') + (b.is_shell ? ' (shell)' : ''),
-            '标签：' + ((b.tags || []).join(', ') || '-'),
-            '首次上线：' + fmtLocal(b.first_seen),
-            '最后心跳：' + fmtLocal(b.last_seen),
-            '结果数：' + (b.result_count || 0) + ' / 待办任务: ' + (b.pending_count || 0),
+            '标签      : ' + ((b.tags || []).join(', ') || '-'),
+            '首次上线  : ' + fmtLocal(b.first_seen),
+            '最后心跳  : ' + fmtLocal(b.last_seen),
+            '结果数    : ' + (b.result_count || 0) + ' / 待办任务: ' + (b.pending_count || 0),
         ];
         document.getElementById('bd-info').textContent = lines.join('\n');
         renderBdTasks();
