@@ -1,4 +1,5 @@
 name: crtsh_module
+priority: 87            # A/B 快速发现与探测(越大越先被处理)
 description: crt.sh 证书透明度(CT)日志查询,提取子域名产出 DNS_NAME
 runtime:
   max_concurrency: 8

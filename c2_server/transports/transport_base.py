@@ -1,5 +1,5 @@
 """
-server/s_modules/transport_base.py — 传输生成器公共逻辑（T7.1/U2/U5）
+server/s_modules/transport_base.py — 传输生成器公共逻辑
 
 多级回退通道栈（U5，不改 implant 模板）:
   uplevel 每次升级往 implant 的全局通道栈 _UPSTK push 一层 (连接函数, 密钥,

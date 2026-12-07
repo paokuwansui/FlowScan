@@ -1,4 +1,5 @@
 name: icon_module
+priority: 80            # A/B 快速发现与探测(越大越先被处理)
 description: 图标解析 — 下载 favicon(ICON_PATH)存 reports/icons,产出 ICON(附带图标地址+base64 编码)
 runtime:
   max_concurrency: 8

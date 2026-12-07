@@ -1,5 +1,5 @@
 """
-server/listener.py — 网络监听层（T4.2）
+server/listener.py — 网络监听层
 
 双监听器（10.1 端口/密钥分离）:
   - implant 端口: 只接受 role=beacon，用 implant_key
@@ -39,7 +39,7 @@ class Listener:
         self._active = 0
         self._lock = threading.Lock()
         self._stopped = False
-        # 绑定失败记录 {role: 错误信息}(2026-09-15 R12:此前 bind 失败直接冒泡
+        # 绑定失败记录 {role: 错误信息}(此前 bind 失败直接冒泡
         # 出 start() 打死后台线程,面板仍显示「已启动」)
         self._errors: dict = {}
 

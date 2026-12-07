@@ -65,6 +65,7 @@ class EventPipeline:
                         source_tool=tool.name,
                         parent_fp=parent_fp,
                         root_fp=root_fp,
+                        priority=tool.priority,      # 插件产出一律带该插件 YAML 的 priority
                     )
                     if fp:
                         published += 1

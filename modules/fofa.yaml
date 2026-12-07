@@ -1,4 +1,5 @@
 name: fofa_module
+priority: 70            # C 归属与端口(越大越先被处理)
 description: FoFaX 搜索引擎查询
 runtime:
   max_concurrency: 8

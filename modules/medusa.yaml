@@ -1,4 +1,5 @@
 name: medusa_module
+priority: 55            # D 重型枚举(越大越先被处理)
 description: Medusa 弱口令爆破 — 对开放端口(OPEN_TCP_PORT)按端口映射服务模块做暴力破解,产出弱口令 FINDING
 runtime:
   max_concurrency: 2

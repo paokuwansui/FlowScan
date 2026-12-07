@@ -1,5 +1,5 @@
 """
-server/sessions/client.py — Client 会话（T4.4）
+server/sessions/client.py — Client 会话
 
 流程: 握手（role=client）→ welcome → COMMAND/RESPONSE 循环。
 每会话一个 Dispatcher 实例（current_beacon 会话级隔离；on_exit=None——

@@ -463,7 +463,7 @@ def _rules_warn(redis_client: Any, kind: str, message: str) -> None:
 def _cached_rules(redis_client: Any, kind: str) -> List[BlacklistRule]:
     """kind: "blacklist" | "whitelist"。返回缓存的规则对象列表。
 
-    2026-09-15(R8 fail-open 修复):此前版本号读失败兜底成 "0"、规则拉取失败
+    2026-09-15（fail-open 修复）:此前版本号读失败兜底成 "0"、规则拉取失败
     `except: pass` 后**仍无条件写缓存** —— zrange/逐条 hgetall 抖动一次,就会把
     「空规则表」(或半截规则表)当成当前版本的有效结果缓存下来并长期命中:
     白名单语义是「空 = 全放行」→ 过滤整体失效且无声。现在:
@@ -567,6 +567,83 @@ def _rule_to_dict(rule: BlacklistRule) -> Dict[str, Any]:
 # ============================================================
 # CLI 入口（兼容旧用法）
 # ============================================================
+
+
+MAX_BATCH_RULE_LINES = 5000
+
+
+def parse_rule_values(raw: Any, max_lines: int = MAX_BATCH_RULE_LINES) -> Dict[str, Any]:
+    """把"批量导入"的输入规整成规则值列表。
+
+    raw 接受:多行文本(str) 或 列表(元素可为 str);两者可混。
+    · 逐行 strip 去首尾空白(粘贴常带空格/Tab/CRLF)
+    · 跳过空行与以 # 开头的注释行
+    · 去重(保留首次出现顺序;规则匹配本身忽略大小写,故按 lower 去重)
+    · 超过 max_lines 的部分丢弃并计数
+    返回 {"values": [...], "lines": 输入行数, "comments": 注释行数,
+          "duplicates": 重复条数, "overflow": 超限丢弃条数}
+    """
+    if raw is None:
+        items: List[str] = []
+    elif isinstance(raw, (list, tuple, set)):
+        items = []
+        for e in raw:
+            if isinstance(e, str):
+                items.extend(e.splitlines() or [""])
+            elif e is not None:
+                items.append(str(e))
+    else:
+        items = str(raw).splitlines()
+
+    values: List[str] = []
+    seen = set()
+    comments = duplicates = overflow = 0
+    for line in items:
+        v = (line or "").strip()
+        if not v:
+            continue
+        if v.startswith("#"):
+            comments += 1
+            continue
+        key = v.lower()
+        if key in seen:
+            duplicates += 1
+            continue
+        seen.add(key)
+        if len(values) >= max_lines:
+            overflow += 1
+            continue
+        values.append(v)
+    return {"values": values, "lines": len(items), "comments": comments,
+            "duplicates": duplicates, "overflow": overflow}
+
+
+def add_rules_bulk(redis_client: Any, kind: str, event_type: str, match_mode: str,
+                   raw: Any, comment: str = "",
+                   max_lines: int = MAX_BATCH_RULE_LINES) -> Dict[str, Any]:
+    """批量新增黑/白名单规则(逐条复用单条实现, 已存在自动跳过)。
+
+    kind: "blacklist" | "whitelist"。单条失败不中断整批, 记进 failed 返回。
+    """
+    adder = add_redis_whitelist_rule if kind == "whitelist" else add_redis_rule
+    parsed = parse_rule_values(raw, max_lines)
+    added = skipped = 0
+    failed: List[Dict[str, str]] = []
+    for v in parsed["values"]:
+        try:
+            fp = adder(redis_client, event_type, match_mode, v, comment)
+        except Exception as exc:                       # 单条异常不影响整批
+            failed.append({"value": v, "error": "%s: %s" % (type(exc).__name__, exc)})
+            continue
+        if fp:
+            added += 1
+        else:
+            skipped += 1
+    return {"kind": kind, "event_type": event_type, "match_mode": match_mode,
+            "total": len(parsed["values"]), "added": added, "skipped": skipped,
+            "failed": failed, "lines": parsed["lines"],
+            "comments": parsed["comments"], "duplicates": parsed["duplicates"],
+            "overflow": parsed["overflow"]}
 
 
 def main() -> int:

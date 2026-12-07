@@ -1,4 +1,5 @@
 name: ksubdomain_module
+priority: 86            # A/B 快速发现与探测(越大越先被处理)
 description: ksubdomain 无状态子域名爆破 — 高速发包枚举，输出 DNS_NAME 事件(需 root/CAP_NET_RAW)
 runtime:
   max_concurrency: 2

@@ -167,13 +167,34 @@ python3 main.py web --config /tmp/config-web.yaml --host 0.0.0.0 --port 8081
 按流水线分层：
 
 | 层 | 模块 | 输入 → 输出 |
+## 插件优先级（`priority`，越大越先被处理）
+
+每个模块 YAML 顶层写 `priority: N`（0~1000，插件默认 50；**网页「批量注入」默认 200**，
+所以人工指派的活会排在各插件产出的任务前面）。它决定该插件**产出事件**在
+`fs3:pending:{tool}` 队列里的先后：score = `priority*1e10 − 入队序号`，取用用 ZREVRANGE，
+所以高优先级先出、同优先级先入先出。
+
+设计原则 **先扇出、后深挖**：秒级分解与快速资产发现先跑完，把攻击面铺开；重型枚举与
+深度扫描排在后面，避免一台机器被几分钟级的任务占满而导致"资产还没发现完就在扫旧的"。
+
+| 层级 | 优先级 | 模块 | 为什么在这一档 |
+|---|---|---|---|
+| S 骨架分解 | 92~95 | `input`(95) `ip_port_split`(94) `ip_range_split`(93) `dns_name_resolve`(92) | 秒级、决定后面所有分支；先跑完才有活干 |
+| A 快速资产发现 | 84~88 | `subfinder`(88) `crtsh`(87) `ksubdomain`(86) `wayback`(84) | 十几秒级，子域/历史 URL 扇出 |
+| B 轻量 HTTP 探测 | 78~82 | `httpx`(82) `icon`(80) `whatweb`(78) | 单请求级，先拿到标题/状态/图标便于筛选 |
+| C 归属与端口 | 68~76 | `asn`(76) `whois`(74) `reverse_whois`(72) `fofa`(70) `naabu`(68) | 中等成本，部分有 API 限速/探测风控 |
+| D 重型枚举 | 55~64 | `ptr`(64) `katana`(62) `amass`(58) `nmap`(56) `medusa`(55) | 分钟级；让 A/B 档先把面铺开 |
+| E 深度扫描 | 40~50 | `screenshot`(50) `arjun`(48) `forbidden_bypass`(46) `feroxbuster`(44) `nuclei`(42) `afrog`(40) | 量大耗时长，价值在最后确认漏洞，排最后 |
+
+扫描界面「执行流程」页的节点第二行会显示 `P{priority}`（悬浮提示里也有），可直观看出分层。
+要调整某一档，只改对应 YAML 的一行 `priority:` 即可，无需改代码。
+
 |---|---|---|
 | L0 输入 | `input` | INPUT → DNS_NAME / IP_ADDRESS / IP_RANGE / URL / URL_UNVERIFIED / ICON_PATH |
 | L1 资产扩展 | `subfinder` / `amass` / `ksubdomain` | DNS_NAME → DNS_NAME（子域枚举） |
 | | `crtsh` | DNS_NAME → DNS_NAME（证书透明度） |
 | | `wayback` | DNS_NAME → URL（历史 URL） |
 | | `whois` / `reverse_whois` | DNS_NAME → 注册信息 / 反查 |
-| | `permute` | DNS_NAME → DNS_NAME（子域排列） |
 | | `asn` | DNS_NAME → IP_RANGE（ASN 归属） |
 | | `fofa` | DNS_NAME / URL / IP / ICON_PATH → 资产测绘 |
 | L2 解析 | `ip_resolve` | DNS_NAME → IP_ADDRESS（dnsx + cdncheck 去 CDN） |
@@ -286,7 +307,7 @@ FlowScan/
 ├── c2_server/                 # 内嵌 pyexec-c2 服务端（implant / modules / s_modules）
 ├── phishing_server/           # XSS 反连模块 + 静态钓鱼页面
 ├── webshell_templates/        # WebShell 一句话木马模板库
-├── bin/                       # 配套脚本（input / httpx / fofa / permute 等 + xray 配置）
+├── bin/                       # 配套脚本（input / httpx / fofa 等 + xray 配置）
 ├── prompts/                   # AI system prompt
 ├── skills/                    # 技能库目录（AI 分析 / Agent 加载）
 ├── tools/                     # randomize_secrets.py 等辅助脚本

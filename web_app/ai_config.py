@@ -420,7 +420,7 @@ def register(app):
     def skills_post():
         config = load_yaml(app.config["CONFIG_PATH"])
         data = request.get_json(silent=True) or {}
-        # R27:未显式传 enabled 时保持当前配置值(此前默认 False —— 直连 API 少传
+        # 未显式传 enabled 时保持当前配置值(此前默认 False —— 直连 API 少传
         # 一个字段就会把技能加载静默关闭并写进配置;GET 侧默认是 True,两者不一致)
         cur_enabled = _to_bool(_skills_config(config).get("enabled", True))
         enabled = _to_bool(data.get("enabled", cur_enabled))

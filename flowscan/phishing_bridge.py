@@ -392,7 +392,7 @@ def update_config(updates: dict):
 def _report_max_items() -> int:
     """回传保留条数:优先面板配置(phishing server 的 config.report_max)。
 
-    2026-09-15(R17):此前硬编码 _REPORT_MAX=500,面板上改 report_max 只影响
+    2026-09-15:此前硬编码 _REPORT_MAX=500,面板上改 report_max 只影响
     /api/phishing/status 的显示、裁剪却不读它 → 配置看着生效实则无效。
     夹在 [10, 5000] 防配成 0/负数导致「刚收到就被裁掉」。
     """

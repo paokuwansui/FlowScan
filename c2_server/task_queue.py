@@ -2,7 +2,7 @@
 server/task_queue.py — 每客户端独立 FIFO 任务队列，线程安全。
 
 Task: 单个待执行任务 (task_id, code, created_at, result_processor)
-TaskQueue: 管理所有客户端的任务队列（deque 实现，T4.7）
+TaskQueue: 管理所有客户端的任务队列（deque 实现）
 """
 
 import uuid

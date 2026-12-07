@@ -1,4 +1,5 @@
 name: subfinder_module
+priority: 88            # A/B 快速发现与探测(越大越先被处理)
 description: Subfinder 被动子域名枚举 — 从根域名发现子域名，输出 DNS_NAME 事件
 runtime:
   max_concurrency: 3

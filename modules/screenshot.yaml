@@ -1,4 +1,5 @@
 name: screenshot_module
+priority: 50            # E 深度扫描(越大越先被处理)
 description: 网页截图 — 对 URL 用 chromium headless 截图,产出 SCREENSHOT(附带截图地址+base64 图片编码)
 runtime:
   max_concurrency: 2

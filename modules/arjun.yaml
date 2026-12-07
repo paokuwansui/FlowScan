@@ -1,4 +1,5 @@
 name: arjun_module
+priority: 48            # E 深度扫描(越大越先被处理)
 description: Arjun HTTP 参数发现 — 对存活 URL 爆破隐藏参数(反射型),产出 FINDING
 runtime:
   max_concurrency: 2

@@ -1,5 +1,5 @@
 """
-server/engine/dispatcher.py — 命令引擎 (T3.1)
+server/engine/dispatcher.py — 命令引擎 
 
 纯逻辑、无 I/O。命令入口收敛点：console 与 Client 通道（及未来 API）
 共用同一个 execute()。每个会话一个 Dispatcher 实例（current_beacon 会话级，

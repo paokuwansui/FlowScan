@@ -1,5 +1,5 @@
 """
-server/module_loader.py — 植入模块加载器 v2 (D1/D4)
+server/module_loader.py — 植入模块加载器 v2 
 
 模块格式 v2 (5.1):
   - 元数据: 顶层 MODULE dict（module_meta.parse_meta，AST 解析，替换 docstring 正则）
@@ -39,8 +39,8 @@ class ModuleInfo:
     funcs: set = field(default_factory=set)      # 顶层函数名集合
     steps: list = field(default_factory=list)    # JSON 步骤
     errors: list = field(default_factory=list)   # 加载期问题（JSON 校验）
-    cross_platform: bool = False                 # MODULE["cross_platform"]:通用 run() 可跨平台(R13)
-    platforms: list = field(default_factory=list)  # MODULE["platforms"]:平台白名单(空=不限)(R13)
+    cross_platform: bool = False                 # MODULE["cross_platform"]:通用 run() 可跨平台
+    platforms: list = field(default_factory=list)  # MODULE["platforms"]:平台白名单(空=不限)
 
 
 class ModuleLoader:
@@ -210,7 +210,7 @@ class ModuleLoader:
         func_name = module_meta.select_entry(mod.funcs, platform,
                                             cross_platform=mod.cross_platform)
         if func_name is None:
-            # R13:已知平台且模块只有别的平台实现 → 直接拒绝下发(面板即时可见),
+            # 已知平台且模块只有别的平台实现 → 直接拒绝下发(面板即时可见),
             # 不再把 POSIX 实现发给 windows beacon 等运行期才失败
             plat = platform or "unknown"
             raise ValueError(

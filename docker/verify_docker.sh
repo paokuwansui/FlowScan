@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FlowScan3 Docker 化一键构建 + 端到端验证脚本
+# FlowScan Docker 化一键构建 + 端到端验证脚本
 # 用法: sudo bash docker/verify_docker.sh     (需要 docker daemon 权限)
 # 单机验证: 主节点镜像(redis+web+xray) + worker 镜像(全工具链)
 set -euo pipefail
@@ -8,7 +8,7 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${PROJECT_DIR}"
 
 echo "============================================"
-echo " FlowScan3 Docker 构建与端到端验证"
+echo " FlowScan Docker 构建与端到端验证"
 echo "============================================"
 
 # ── 1. 构建镜像(主节点 + worker) ──

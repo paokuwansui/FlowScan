@@ -17,16 +17,25 @@ reports/
 state_snapshots/
 c2_server/events.jsonl
 c2_server/server.log
+c2_server/s_modules/output/
 phishing_server/server.log
 
 # ── 敏感配置(含密码/密钥,部署时从 *.example 复制)──
 config.yaml
 config.worker.yaml
 c2_server/config.json
+phishing_server/config.json
+phishing_server/downloads.json
 
 # ── CA 私钥(部署时重新生成,勿公开)──
 bin/xray/ca.key
 bin/rad/rad_ca.key
+
+# ── 本地开发辅助 ──
+/verify.sh
+
+# ── 面板状态(片段库/命令历史, 服务端加密落盘)──
+web_app/state/
 
 # ── 本机辅助 ──
 .hermes/

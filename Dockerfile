@@ -1,5 +1,5 @@
 # ============================================================================
-# FlowScan3 主节点镜像(web 控制面板 + 可选 xray)
+# FlowScan 主节点镜像(web 控制面板 + 可选 xray)
 # 构建: docker build -t flowscan:main .
 # 基础: kalilinux/kali-rolling(与 worker 镜像共用同一基础,避免额外拉取 python:slim)
 # 注意: 仅装 web 面板运行依赖,不装扫描工具(见 Dockerfile.worker)

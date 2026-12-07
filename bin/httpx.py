@@ -105,7 +105,7 @@ def extract_assets_by_policy(text: str) -> dict[str, list[str]]:
     for char in [",", '"', "'", "{", "}", "[", "]"]:
         normalized_text = normalized_text.replace(char, "\n")
         
-    # 按行切分并剥离两端空格，同时移除前后残留的冒号（洗掉类似 JSON 键值对中间的 : 干扰）
+    # 按行切分并剥离两端空格，同时移除前后残留的冒号（洗掉类似 JSON 键值对中间的：干扰）
     raw_lines = []
     for line in normalized_text.split("\n"):
         clean_line = line.strip().strip(":")
@@ -173,7 +173,7 @@ def clean_httpx_jsonl(text: str) -> str:
         obj.pop("timestamp", None)
         obj.pop("a", None)
         obj.pop("cname", None)
-        # R26:tech(技术栈)此前在这里被丢弃,而模块说明声称产出技术栈 ——
+        # tech(技术栈)此前在这里被丢弃,而模块说明声称产出技术栈 ——
         # 现在保留,由 build_findings() 汇总进 FINDING 事件
         obj.pop("resolvers", None)
         # 处理 302 重定向的 location 字段，拼回完整 URL 供后续抽取
@@ -196,7 +196,7 @@ def clean_httpx_jsonl(text: str) -> str:
 
 
 def build_findings(text: str) -> list:
-    """从清洗后的 httpx JSONL 提取「发现」:标题/状态码/技术栈/证书(2026-09-15 R26)。
+    """从清洗后的 httpx JSONL 提取「发现」:标题/状态码/技术栈/证书（2026-09-15）。
 
     返回 FINDING 事件的值列表(每条是一个 JSON 字符串,与 nmap 模块同风格,
     前端事件页可直接读字段)。仅在有 url 且至少有一项信息时才产出,避免噪音。
@@ -249,7 +249,7 @@ def main() -> int:
     else:
         raw = sys.stdin.read()
         text = clean_httpx_jsonl(raw)
-        findings = build_findings(text)      # R26:标题/状态码/技术栈/证书 → FINDING
+        findings = build_findings(text)      # 标题/状态码/技术栈/证书 → FINDING
 
     extracted_data = extract_assets_by_policy(text.replace("*.", ""))
 

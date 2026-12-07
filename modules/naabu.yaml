@@ -1,4 +1,5 @@
 name: naabu_module
+priority: 68            # C 归属与端口(越大越先被处理)
 description: Naabu 全端口扫描 — 对 IP/CIDR 执行 1-65535 快速端口发现(非 root 自动降级 connect 扫描),输出 HOST_TCP_PORT_OPEN 供 ip_port_split/nmap 消费
 runtime:
   max_concurrency: 4

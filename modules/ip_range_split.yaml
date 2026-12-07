@@ -1,4 +1,5 @@
 name: ip_range_split_module
+priority: 93            # S 骨架分解(越大越先被处理)
 description: IP_RANGE 网段展开为单个 IP_ADDRESS 事件,供后续模块逐 IP 消费
 runtime:
   max_concurrency: 4

@@ -253,7 +253,7 @@ def _beacon_dict(rec) -> dict:
         "sys_user": rec.sys_user or "",
         "sys_os": rec.sys_os or "",
         "sys_platform": rec.sys_platform or "",
-        # R11:最近一次下载失败原因(面板详情直接显示,不用翻日志)
+        # 最近一次下载失败原因(面板详情直接显示,不用翻日志)
         "dl_error": getattr(rec, "dl_error", "") or "",
         "ul_error": getattr(rec, "ul_error", "") or "",
         "tags": list(getattr(rec, "tags", []) or []),
@@ -709,7 +709,7 @@ def status_detail() -> dict:
             },
             "implant_key_fp": key_implant.hex()[:8] + "…" + key_implant.hex()[-8:] if key_implant else "",
             "client_key_ready": bool(getattr(server, "_key_client", b"")),
-            # 端口绑定失败信息(2026-09-15 R12):bind 失败时面板能看到具体原因,
+            # 端口绑定失败信息（2026-09-15）:bind 失败时面板能看到具体原因,
             # 不再出现「显示已启动但根本没在听」
             "listener_error": getattr(server, "listener_error", "") or "",
             "listeners": {

@@ -1,7 +1,7 @@
 # FlowScan Worker 节点专用配置模板
 # 部署前: cp config.worker.yaml.example config.worker.yaml,并把 redis_host 改为主节点地址:
-#   同机部署   → 主节点 ECS 内网 IP(如 172.18.31.207),走宿主端口映射
-#   跨机部署   → 主节点公网 IP(如 101.37.202.33),需安全组/防火墙放行 6379
+#   同机部署   → 主节点内网 IP(如 172.17.0.1),走宿主端口映射
+#   跨机部署   → 主节点公网 IP(如 203.0.113.10 · 文档示例段),需安全组/防火墙放行 6379
 # redis 连接全部经宿主端口映射访问主节点(无 docker 内网互联机制)。
 redis:
   redis_host: 127.0.0.1        # ← 改成主节点 IP(worker 容器内 127.0.0.1 是自己,连不上)
@@ -15,8 +15,8 @@ web_config:
   password: CHANGE_ME_PASSWORD
   session_ttl: 3600
   secret_key: flowscan-secret-change-me
-xray_listen_http_proxy: 0.0.0.0:7777
-xray_remote_http_proxy: http://127.0.0.1:7777
+xray_listen_http_proxy: 0.0.0.0:65502
+xray_remote_http_proxy: http://172.17.0.1:65502
 worker:
   idle_sleep_seconds: 1.0
   scan_batch_size: 200

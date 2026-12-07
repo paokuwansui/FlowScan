@@ -1,5 +1,5 @@
 """
-server/ui/console.py — 交互式控制台（纯 UI，T3.3/T4.6）
+server/ui/console.py — 交互式控制台（纯 UI）
 
 职责: 读输入（readline 历史/补全）、调 dispatcher.execute、渲染输出。
 无任何业务逻辑——命令实现全部在 engine/commands/ 与模块层。
@@ -67,7 +67,7 @@ def render_event(rec: dict) -> str:
         fork = " (fork)" if rec.get("fork") else ""
         return f"[+] 上线: {bid}...{fork}"
     if ev == "disconnect":
-        # R22:正常收尾(每 60s 一次)与失联移除不渲染,避免刷屏;
+        # 正常收尾(每 60s 一次)与失联移除不渲染,避免刷屏;
         # 异常中断(收帧断开/非法消息/发送失败/回放失败)提示一行,便于当场发现
         reason = str(rec.get("reason") or "")
         if reason in ("", "normal", "timeout"):
@@ -231,7 +231,7 @@ def console_loop(console: Console) -> None:
     print("PyExec2 Server Console")
     print("Type 'help' for commands, 's_exit' to quit.\n")
 
-    # 事件转发线程（T4.6）：只转发 console 启动后产生的新事件
+    # 事件转发线程：只转发 console 启动后产生的新事件
     offset = _os.path.getsize(disp.audit.path) \
         if _os.path.isfile(disp.audit.path) else 0
     stopped = threading.Event()

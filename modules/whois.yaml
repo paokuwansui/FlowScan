@@ -1,4 +1,5 @@
 name: whois_module
+priority: 74            # C 归属与端口(越大越先被处理)
 description: whois 查询注册信息,提取注册邮箱(FINDING)与 NS 关联域名(DNS_NAME)
 runtime:
   max_concurrency: 8

@@ -12,8 +12,7 @@ core/config.py — 配置加载 (ServerConfig / ClientConfig)
   客户端配置 (client/config.json):
   server_host, client_port, client_key
 
-约定 (T1.3):
-  - 未知 key 告警而非静默丢弃 (E4)
+约定：- 未知 key 告警而非静默丢弃 (E4)
   - 相对路径基于配置文件所在目录解析，不 chdir (E6)
   - validate() 返回问题列表（空列表 = 合法）
   - 空 key 不视为错误（server 启动兜底自动生成，见 10.1）

@@ -248,7 +248,7 @@ code, kbd {
     z-index: 1;
     max-width: 1840px;
     margin: 0 auto;
-    padding: 26px 26px 10px;
+    padding: 26px 26px 48px;
 }
 
 .page-head { margin: 2px 0 22px; }
@@ -1008,6 +1008,21 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
     word-break: break-all;
     color: var(--text);
 }
+.eq-value-pri {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--accent);
+    background: rgba(34, 211, 238, 0.10);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    border-radius: 999px;
+    padding: 1px 7px;
+    white-space: nowrap;
+}
+.eq-edit-btn {
+    font-size: 0.7rem !important;
+    padding: 2px 9px !important;
+    flex-shrink: 0;
+}
 .eq-value-source {
     color: var(--text-faint);
     font-size: 0.68rem;
@@ -1364,13 +1379,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(2, 5, 12, 0.78);
+    background: rgba(2, 5, 12, 0.88);
     -webkit-backdrop-filter: blur(4px);
             backdrop-filter: blur(4px);
     z-index: 1000;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    /* 注意: 不要用 align-items:center —— 内容比视口高时, flex 居中会把上/下半截
+       溢出到滚动区之外(scrollHeight 不包含向上溢出), 按钮就真的滚不到、点不动。
+       改用 flex + 子元素 margin:auto: 放得下时自动居中, 放不下时从顶部开始且可滚动。 */
+    padding: 16px;
+    overflow: auto;
 }
 .modal {
     background: var(--surface);
@@ -1379,6 +1397,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
     padding: 26px;
     width: 92%;
     max-width: 480px;
+    margin: auto;               /* 与 padding 配合:超高时仍可滚且不贴边 */
+    max-height: calc(100vh - 32px);
+    overflow: auto;
     box-shadow: 0 0 60px rgba(34, 211, 238, 0.12), 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 .modal h3 {
@@ -1449,17 +1470,27 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .login-box .btn { width: 100%; margin-top: 6px; padding: 11px; }
 
 /* ── 页脚 ─────────────────────────────────────────────────── */
+/* 弹窗打开时隐藏页脚: 短页面底部那行 "FLOWSCAN · EVENT-DRIVEN …" 会与弹窗按钮重叠 */
+body.fs3-modal-open .footer {
+    visibility: hidden;
+}
+
 .footer {
     position: relative;
     z-index: 1;
+    /* 与上方内容拉开距离: 曾经页脚那行"FLOWSCAN · EVENT-DRIVEN…"贴着底部卡片/弹窗按钮,
+       视觉上像重合(2026-09-30 调整) */
+    margin-top: 96px;
+    /* 页脚是纯装饰文字: 关掉指针事件, 任何情况下都不再"抢"上层内容的点击
+       (踩过: 页面状态变化后按钮被页脚盖住, 点击被 footer 截获 → "按钮点不动") */
+    pointer-events: none;
     text-align: center;
-    padding: 20px;
+    padding: 28px 20px 26px;
     color: var(--text-faint);
     font-size: 0.72rem;
     font-family: var(--font-mono);
     letter-spacing: 1.2px;
     border-top: 1px solid rgba(27, 42, 74, 0.55);
-    margin-top: 44px;
 }
 
 /* ── 事件查询分页器 / 类型计数 ────────────────────────────── */
@@ -1474,6 +1505,47 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
     color: var(--text-muted);
     font-size: 0.78rem;
     font-family: var(--font-mono);
+}
+.eq-jump {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+.eq-jump-label {
+    white-space: nowrap;
+}
+.eq-jump-input {
+    width: 74px;
+    padding: 5px 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    text-align: center;
+}
+.eq-jump-input:focus {
+    outline: none;
+    border-color: var(--border-bright);
+}
+.eq-jump-input::-webkit-outer-spin-button,
+.eq-jump-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.eq-jump-input[type=number] { -moz-appearance: textfield; }
+.eq-jump-total {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+@media (max-width: 720px) {
+    .eq-jump { margin-left: 0; }
 }
 .eq-count {
     display: inline-block;

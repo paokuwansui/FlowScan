@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FlowScan3 容器入口
+# FlowScan 容器入口
 # 职责: 1) web 主节点:无条件随机化密钥 + 内嵌 redis + 内嵌 xray(后台)
 #        2) 等待 Redis 就绪  3) 执行 CMD(worker/web/status/xray)
 set -euo pipefail
@@ -8,7 +8,7 @@ PROJECT_DIR="${FS3_PROJECT_DIR:-/app}"
 CONFIG_PATH="${PROJECT_DIR}/config.yaml"
 PYTHON="${FS3_PYTHON:-/usr/local/bin/flowscan-python}"
 
-echo "[ENTRYPOINT] starting FlowScan3 container (cmd: $*)"
+echo "[ENTRYPOINT] starting FlowScan container (cmd: $*)"
 
 MODE="${1:-}"
 

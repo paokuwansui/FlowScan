@@ -52,7 +52,7 @@ class BeaconSession:
         self._dispatcher = dispatcher  # 结果处理器续传 + auto_commands 用
         self._client_id = ""           # 注册成功后填充（close 清 active 用）
         self._is_fork = False          # 注册时标记（跳过 auto_commands）
-        # 本周期结束原因(R22):normal / peer_closed / invalid_message /
+        # 本周期结束原因:normal / peer_closed / invalid_message /
         # send_failed / replay_failed —— 离开时随 disconnect 事件一起记录
         self._end_reason = "normal"
         # 任务在途登记: task_id -> (result_processor, proc_arg)。
@@ -80,7 +80,7 @@ class BeaconSession:
             try:
                 self._task_cycle(client_id, is_new)
             finally:
-                # R22:无论如何离开(正常跑完/收帧断开/非法消息/发送失败/回放失败)
+                # 无论如何离开(正常跑完/收帧断开/非法消息/发送失败/回放失败)
                 # 都记一笔 disconnect(带原因),且只记一次 —— 此前只有顺利跑完才记,
                 # 事件文件里时间线是断的。未注册的连接不记(见 _emit_end)。
                 self._emit_end()
@@ -104,7 +104,7 @@ class BeaconSession:
             rec.active = max(0, rec.active - 1)
 
     def _emit_end(self) -> None:
-        """会话收尾:已注册才记 disconnect(带 R22 结束原因)。
+        """会话收尾:已注册才记 disconnect（带结束原因）。
 
         未注册成功的连接(端口扫描、握手失败)绝不能发这条事件 —— 否则事件流里
         会塞满探测垃圾;这也是收尾放在 _task_cycle 之后而非 run() 外层的原因。
@@ -134,7 +134,7 @@ class BeaconSession:
                 return  # 结果收到几条算几条（fire-and-forget,下次重发去重）
             result = json.loads(raw.decode("utf-8"))
             if validate_message(result):
-                # R32:非 dict 载荷(如 `[]`)时原来这里直接 result.get("type") →
+                # 非 dict 载荷(如 `[]`)时原来这里直接 result.get("type") →
                 # AttributeError 打死整个会话(外层 except 只留一行 traceback)。
                 # validate_message 判非法是对的,是日志这行假设了 dict。
                 mtype = result.get("type") if isinstance(result, dict) else type(result).__name__
@@ -250,7 +250,7 @@ class BeaconSession:
                             getattr(t, "task_id", "?")[:8])
                 self._end_reason = "replay_failed"
                 return
-            # R22:登记在途必须发生在"真的发出去"之后 —— 此前先登记再发送,
+            # 登记在途必须发生在"真的发出去"之后 —— 此前先登记再发送,
             # 发送失败走回放分支时登记没撤,留下"其实没交出去"的幽灵记录
             # (beacon 超时清理会兜底清掉,但语义不对)
             for t in tasks:

@@ -1,4 +1,5 @@
 name: nuclei_module
+priority: 42            # E 深度扫描(越大越先被处理)
 description: Nuclei 漏洞扫描 — 对存活 URL 运行 high/critical 模板，VULNERABILITY 透传原始 JSON
 runtime:
   max_concurrency: 2

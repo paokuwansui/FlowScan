@@ -1,4 +1,4 @@
-"""core/bootstrap.py — 共享 bootstrap 生成（C1/T6.1）
+"""core/bootstrap.py — 共享 bootstrap 生成
 
 单行部署命令的编码部分。build 模块与 proxy 生成器共用，
 消灭两份 _BOOTSTRAP 模板与 %32 硬编码（C1 解决）。

@@ -1622,7 +1622,7 @@ def _run_subagent_loop(redis: FlowScanRedis, sub_id: str, task: str, ai_cfg: Dic
 
 
 def _claim_agent_slot(session_id: str) -> bool:
-    """原子占用会话运行槽:已有任务在跑返回 False(2026-09-15 R9)。
+    """原子占用会话运行槽:已有任务在跑返回 False（2026-09-15）。
 
     此前 `_AGENT_TASKS[session_id]` 是在**新线程内部**登记的,而查重在路由里 ——
     两步之间隔着 Thread.start(),并发两次「运行」都能通过查重 → 两条 agent 循环
@@ -1741,7 +1741,7 @@ def register(app):
         if state_status == "running":
             # 僵尸会话:state 说在跑,但进程内已无对应线程(线程异常退出前没落
             # state、或历史残留)——直接接管重起,否则消息只会躺进队列没人消费
-            # (2026-09-15 R9)
+            # （2026-09-15）
             print(f"[AGENT] {session_id[:8]} state=running 但无运行线程,接管重起")
         if not _start_agent_task(redis, session_id, user_input, ai_cfg, config):
             # 与并发请求抢槽失败(双击/多标签页):按「运行中」语义排队,输入不丢

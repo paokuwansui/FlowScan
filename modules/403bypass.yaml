@@ -1,4 +1,5 @@
 name: forbidden_bypass_module
+priority: 46            # E 深度扫描(越大越先被处理)
 description: 403 绕过 — 对 feroxbuster 产出的 403_URL 尝试路径/方法/Header 绕过,发现可访问路径产出 URL/FINDING
 runtime:
   max_concurrency: 4

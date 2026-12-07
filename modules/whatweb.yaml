@@ -1,4 +1,5 @@
 name: whatweb_module
+priority: 78            # C 归属与端口(越大越先被处理)
 description: WhatWeb 网站指纹识别 — 对 URL 提取技术栈/框架/版本，输出 TECHNOLOGY
 runtime:
   max_concurrency: 3

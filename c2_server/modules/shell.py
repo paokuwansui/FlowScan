@@ -24,7 +24,7 @@ console 用法（shell 激活后）：
   - sudo 卡住等待密码时，直接输入密码（同样作为 shell 任务下发写入 PTY）
   - exit / break → 退出 shell（不退出 console）
 
-依赖 beacon 全局（D2 短名契约）: _T/_D/g/p/q/s/f/_BS/_WAIT/_SH
+依赖 beacon 全局（短名契约）: _T/_D/g/p/q/s/f/_BS/_WAIT/_SH
 (注: _WAIT 为通用"暂停主循环回连"标志——长驻会话类模块置
 globals()["_WAIT"]=True 即可独占回连, 会话结束置 False 恢复;
 shell 模块即此机制的使用者之一, 2026-09-05 _IN_SHELL 泛化)

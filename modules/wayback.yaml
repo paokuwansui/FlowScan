@@ -1,4 +1,5 @@
 name: wayback_module
+priority: 84            # A/B 快速发现与探测(越大越先被处理)
 description: wayback machine 历史 URL 聚合(web.archive.org CDX API),产出 URL_UNVERIFIED 供 httpx 探活
 runtime:
   max_concurrency: 8

@@ -1,4 +1,5 @@
 name: amass_module
+priority: 58            # D 重型枚举(越大越先被处理)
 description: Amass 主动子域名枚举 — 主动发现+爆破模式，输出 DNS_NAME 事件
 runtime:
   max_concurrency: 2

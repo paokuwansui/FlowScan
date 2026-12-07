@@ -1,4 +1,5 @@
 name: katana_module
+priority: 62            # D 重型枚举(越大越先被处理)
 description: Katana 爬虫
 runtime:
   max_concurrency: 3

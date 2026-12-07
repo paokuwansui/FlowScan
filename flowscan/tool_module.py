@@ -5,6 +5,14 @@ from typing import Dict, List
 import yaml
 
 
+def _clamp_priority(raw, default: int = 50) -> int:
+    """插件优先级:0~1000,非法值回落到 default。"""
+    try:
+        return max(0, min(1000, int(raw)))
+    except (TypeError, ValueError):
+        return default
+
+
 @dataclass
 class ToolModule:
     name: str
@@ -16,6 +24,8 @@ class ToolModule:
     command_template: str = ""
     output_parse_code: str = ""
     max_concurrency: int = 1
+    # 该插件产出事件的优先级(越大越先被处理;默认 50,写在 YAML 的 priority 字段)
+    priority: int = 50
     check_command: str = ""
     expect_keyword: str = ""
     exclude_keyword: str = ""
@@ -47,6 +57,7 @@ class ToolModule:
             command_template=execution.get("command", ""),
             output_parse_code=execution.get("output_parse_code", ""),
             max_concurrency=max(1, int(runtime.get("max_concurrency", 1))),
+            priority=_clamp_priority(cfg.get("priority")),
             check_command=check.get("command", ""),
             expect_keyword=check.get("expect_keyword", ""),
             exclude_keyword=check.get("exclude_keyword", ""),

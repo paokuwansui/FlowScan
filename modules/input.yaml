@@ -1,4 +1,5 @@
 name: input_module
+priority: 95            # S 骨架分解(越大越先被处理)
 description: 自动将输入转换成程序内部需要的类型
 runtime:
   max_concurrency: 8

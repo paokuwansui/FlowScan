@@ -1,6 +1,6 @@
 # skills/ — AI 技能库目录
 
-FlowScan3 AI 分析 / Agent 会从这里加载技能（Skill）。每个技能一个子目录，目录内放 `SKILL.md`：
+FlowScan AI 分析 / Agent 会从这里加载技能（Skill）。每个技能一个子目录，目录内放 `SKILL.md`：
 
 ```
 skills/

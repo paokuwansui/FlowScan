@@ -1,9 +1,48 @@
 {% extends "base.html" %}
+
+{# ── 分页器: 首页/上一页/下一页/尾页 + 跳转输入框(带当前筛选条件) ── #}
+{% macro eq_pager(page, total_pages, per_page, base, note='') -%}
+<div class="eq-pager">
+    <a class="btn btn-sm" href="{{ base }}&page=1"
+       {% if page <= 1 %}aria-disabled="true" tabindex="-1" style="opacity:.45;pointer-events:none;"{% endif %}>« 首页</a>
+    <a class="btn btn-sm" href="{{ base }}&page={{ page - 1 }}"
+       {% if page <= 1 %}aria-disabled="true" tabindex="-1" style="opacity:.45;pointer-events:none;"{% endif %}>← 上一页</a>
+    <span class="eq-pager-info">第 <strong>{{ page }}</strong> / {{ total_pages }} 页 · 每页 {{ per_page }} 条{% if note %} · {{ note }}{% endif %}</span>
+    <a class="btn btn-sm" href="{{ base }}&page={{ page + 1 }}"
+       {% if page >= total_pages %}aria-disabled="true" tabindex="-1" style="opacity:.45;pointer-events:none;"{% endif %}>下一页 →</a>
+    <a class="btn btn-sm" href="{{ base }}&page={{ total_pages }}"
+       {% if page >= total_pages %}aria-disabled="true" tabindex="-1" style="opacity:.45;pointer-events:none;"{% endif %}>尾页 »</a>
+    <form method="GET" action="{{ url_for('event_query') }}" class="eq-jump"
+          onsubmit="return eqJumpToPage(this, {{ total_pages }});">
+        {% if search_term %}<input type="hidden" name="search" value="{{ search_term }}">{% endif %}
+        {% if selected_type %}<input type="hidden" name="type" value="{{ selected_type }}">{% endif %}
+        <label class="eq-jump-label" for="eq-jump-input">跳至</label>
+        <input id="eq-jump-input" class="eq-jump-input" type="number" name="page"
+               min="1" max="{{ total_pages }}" step="1" value="{{ page }}"
+               aria-label="跳至第几页" inputmode="numeric">
+        <span class="eq-jump-total">/ {{ total_pages }} 页</span>
+        <button type="submit" class="btn btn-sm">跳转</button>
+    </form>
+</div>
+{%- endmacro %}
 {% block title %}事件查询{% endblock %}
 {% block content %}
-<div class="page-head">
-    <h1>事件查询</h1>
-    <p class="page-sub">按事件类型浏览 · 按值搜索 · 追溯事件链路</p>
+<div class="page-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+    <div>
+        <h1>事件查询</h1>
+        <p class="page-sub">按事件类型浏览 · 按值搜索 · 追溯事件链路</p>
+    </div>
+    {# 右上角: 导出事件(一行一个值, 全量导出当前条件下的所有事件) #}
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a class="btn btn-sm btn-primary" id="export-events-btn"
+           href="{{ url_for('event_query_export') }}{% if selected_type %}?type={{ selected_type|urlencode }}{% endif %}{% if search_term %}{{ '&' if selected_type else '?' }}search={{ search_term|urlencode }}{% endif %}"
+           title="把{% if selected_type %} [{{ selected_type }}] {% elif search_term %}搜索结果{% else %}全部{% endif %}的所有事件值一行一个导出为 txt（全量，不只是当前页）">
+            ⤓ 导出事件
+        </a>
+        <span class="help-text" style="font-size:0.72rem;margin:0;">
+            {% if selected_type %}导出 [{{ selected_type }}] 全部值{% elif search_term %}导出搜索结果{% else %}导出全部事件值{% endif %} · 一行一个
+        </span>
+    </div>
 </div>
 
 <div class="eq-search-bar">
@@ -47,9 +86,15 @@
         {% if search_term %}
         <div class="eq-section">
             {% if selected_type %}
-            <h3>搜索: "{{ search_term }}" — 在 [{{ selected_type }}] 最近 {{ search_window }} 条内找到 {{ search_total }} 个结果</h3>
+            <h3>搜索: "{{ search_term }}" — 在 [{{ selected_type }}] 全量 {{ search_scan.scanned if search_scan else 0 }} 条中命中 {{ search_total }} 个结果</h3>
             {% else %}
-            <h3>搜索: "{{ search_term }}" — 找到 {{ search_total }} 个结果（仅最近 {{ search_window }} 条内搜索）</h3>
+            <h3>搜索: "{{ search_term }}" — 全量 {{ search_scan.scanned if search_scan else 0 }} 条中命中 {{ search_total }} 个结果</h3>
+            {% endif %}
+            {% if search_scan %}
+            <p class="help-text" style="margin:-4px 0 10px;">
+                全量扫描（无窗口截断）· {{ search_scan.scanned }} 条 · 用时 {{ '%.3f'|format(search_scan.elapsed) }}s
+                {% if search_scan.total_in_index > search_scan.scanned %}（索引总量 {{ search_scan.total_in_index }}）{% endif %}
+            </p>
             {% endif %}
             {% if search_results %}
             <div class="eq-value-grid">
@@ -57,21 +102,18 @@
                 <div class="eq-value-item" data-fp="{{ r.fp }}" onclick="togglePath('{{ r.fp }}', this)">
                     <span class="eq-value-type">{{ r.type }}</span>
                     <span class="eq-value-text">{{ r.value }}</span>
+                    <span class="eq-value-pri" title="优先级:数字越大越先被处理">P{{ r.priority if r.priority is defined else 50 }}</span>
                     <span class="eq-value-source">{{ r.source or '?' }}</span>
+                    <button class="btn btn-sm btn-secondary eq-edit-btn" title="编辑该事件(类型/值/优先级)与删除"
+                            onclick="event.stopPropagation(); evEditOpen('{{ r.fp }}')">编辑</button>
                 </div>
                 <div class="eq-path-panel" id="path-{{ r.fp }}" style="display:none;"></div>
                 {% endfor %}
             </div>
             {% if total_pages > 1 %}
-            <div class="eq-pager">
-                {% if page > 1 %}
-                <a class="btn btn-sm" href="?search={{ search_term|urlencode }}{% if selected_type %}&type={{ selected_type|urlencode }}{% endif %}&page={{ page - 1 }}">← 上一页</a>
-                {% endif %}
-                <span class="eq-pager-info">第 {{ page }} / {{ total_pages }} 页 · 每页 {{ per_page }} 条</span>
-                {% if page < total_pages %}
-                <a class="btn btn-sm" href="?search={{ search_term|urlencode }}{% if selected_type %}&type={{ selected_type|urlencode }}{% endif %}&page={{ page + 1 }}">下一页 →</a>
-                {% endif %}
-            </div>
+            {{ eq_pager(page, total_pages, per_page,
+                        '?search=' ~ (search_term|urlencode) ~ ('&type=' ~ (selected_type|urlencode) if selected_type else ''),
+                        '共 ' ~ search_total ~ ' 条') }}
             {% endif %}
             {% else %}
             <div class="eq-empty">
@@ -82,7 +124,7 @@
                     </svg>
                 </div>
                 <h2>未找到匹配的事件</h2>
-                <p>{% if selected_type %}在 [{{ selected_type }}] 最近 {{ search_window }} 条内未匹配。尝试更换关键字。{% else %}仅搜索最近 {{ search_window }} 条事件。尝试更换关键字,或先选类型再搜(类型内窗口更大)。{% endif %}</p>
+                <p>{% if selected_type %}在 [{{ selected_type }}] 全部 {{ search_scan.scanned if search_scan else 0 }} 条事件内未匹配。尝试更换关键字。{% else %}已全量搜索全部 {{ search_scan.scanned if search_scan else 0 }} 条事件(无窗口截断)。尝试更换关键字。{% endif %}</p>
                 <a href="{{ url_for('event_query') }}" class="btn btn-sm btn-secondary">清除搜索</a>
             </div>
             {% endif %}
@@ -98,21 +140,17 @@
                 {% for v in type_values %}
                 <div class="eq-value-item" data-fp="{{ v.fp }}" onclick="togglePath('{{ v.fp }}', this)">
                     <span class="eq-value-text">{{ v.value }}</span>
+                    <span class="eq-value-pri" title="优先级:数字越大越先被处理">P{{ v.priority if v.priority is defined else 50 }}</span>
                     <span class="eq-value-source">{{ v.source or '?' }}</span>
+                    <button class="btn btn-sm btn-secondary eq-edit-btn" title="编辑该事件(类型/值/优先级)与删除"
+                            onclick="event.stopPropagation(); evEditOpen('{{ v.fp }}')">编辑</button>
                 </div>
                 <div class="eq-path-panel" id="path-{{ v.fp }}" style="display:none;"></div>
                 {% endfor %}
             </div>
             {% if total_pages > 1 %}
-            <div class="eq-pager">
-                {% if page > 1 %}
-                <a class="btn btn-sm" href="?type={{ selected_type }}&page={{ page - 1 }}">← 上一页</a>
-                {% endif %}
-                <span class="eq-pager-info">第 {{ page }} / {{ total_pages }} 页 · 每页 {{ per_page }} 条 · 共 {{ total_values }} 条</span>
-                {% if page < total_pages %}
-                <a class="btn btn-sm" href="?type={{ selected_type }}&page={{ page + 1 }}">下一页 →</a>
-                {% endif %}
-            </div>
+            {{ eq_pager(page, total_pages, per_page,
+                        '?type=' ~ (selected_type|urlencode), '共 ' ~ total_values ~ ' 条') }}
             {% endif %}
             {% else %}
             <div class="eq-empty">
@@ -163,9 +201,14 @@
                             {% endif %}
                         </div>
                         <div class="path-value">{{ node.value }}</div>
-                        <div class="path-meta">
+                        <div class="path-meta" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                             <span>指纹: {{ node.fingerprint[:20] }}...</span>
                             <span>时间: <span data-rel-ts="{{ node.timestamp }}">{{ node.timestamp|fmt_ts }}</span></span>
+                            <span class="eq-value-pri">P{{ node.priority if node.priority is defined else 50 }}</span>
+                            <button type="button" class="btn btn-sm btn-secondary"
+                                    style="margin-left:auto;font-size:0.72rem;padding:3px 9px;"
+                                    title="编辑该事件（类型 / 值 / 优先级）· 删除也在里面"
+                                    onclick="evEditOpen('{{ node.fingerprint }}')">编辑</button>
                         </div>
                     </div>
                 </div>
@@ -175,10 +218,21 @@
         {% endif %}
     </div>
 </div>
+{% include "_event_edit.html" %}
+
 {% endblock %}
 
 {% block scripts %}
 <script>
+// 分页跳转: 把输入钳到 [1, totalPages], 非法值不弹原生框, 直接修正后提交
+function eqJumpToPage(form, totalPages) {
+    var input = form.querySelector('input[name="page"]');
+    var v = parseInt((input && input.value) || '', 10);
+    if (isNaN(v) || v < 1) v = 1;
+    if (v > totalPages) v = totalPages;
+    if (input) input.value = v;
+    return true;
+}
 // 切换路径显示（AJAX 加载）
 function togglePath(fp, el) {
     var panel = document.getElementById('path-' + fp);
@@ -219,7 +273,17 @@ function togglePath(fp, el) {
                 if (node.source_tool) html += ' <span class="badge badge-tool">' + node.source_tool + '</span>';
                 html += '</div>';
                 html += '<div class="path-value" style="font-size:0.8rem;">' + escapeHtml(node.value||'') + '</div>';
-                html += '<div class="path-meta"><span>时间: <span data-rel-ts="' + ts + '">' + (new Date(parseFloat(ts)*1000).toLocaleString('zh-CN', {hour12:false}) || '-') + '</span></span></div>';
+                html += '<div class="path-meta" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">'
+                     + '<span>时间: <span data-rel-ts="' + ts + '">'
+                     + (new Date(parseFloat(ts)*1000).toLocaleString('zh-CN', {hour12:false}) || '-')
+                     + '</span></span>'
+                     + '<span class="eq-value-pri">P' + (node.priority !== undefined && node.priority !== null ? node.priority : 50) + '</span>'
+                     + '<button type="button" class="btn btn-sm btn-secondary"'
+                     + ' style="margin-left:auto;font-size:0.72rem;padding:3px 9px;"'
+                     + ' title="编辑该事件（类型 / 值 / 优先级）· 删除也在里面"'
+                     + ' onclick="evEditOpen(this.dataset.fp)"'
+                     + ' data-fp="' + String(node.fingerprint || '') + '">编辑</button>'
+                     + '</div>';
                 html += '</div></div>';
             });
             html += '</div>';
@@ -241,4 +305,5 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 </script>
+
 {% endblock %}

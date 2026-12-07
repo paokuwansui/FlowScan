@@ -1,5 +1,5 @@
 # ============================================================================
-# FlowScan3 Worker 节点镜像(全扫描工具链)
+# FlowScan Worker 节点镜像(全扫描工具链)
 # 构建: docker build -f Dockerfile.worker -t flowscan:worker .
 # 基础: Kali rolling(naabu/feroxbuster 等工具仅 Kali 源提供)
 # 工具安装统一走 install/*.sh(单一来源,脚本幂等,worker 启动时也复用)

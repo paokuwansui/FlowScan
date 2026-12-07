@@ -1,5 +1,5 @@
 """
-server/module_meta.py — 模块元数据共享解析层 (D4)
+server/module_meta.py — 模块元数据共享解析层 
 
 用 AST 解析模块文件，替换 docstring 正则 (M1/M3 解决)。
 纯函数、无 I/O、可单测。module_loader 与 server_module_loader 共用。
@@ -89,7 +89,7 @@ def list_funcs(source: str) -> set:
 def platform_allowed(platforms, platform: str) -> bool:
     """模块用 MODULE["platforms"] 声明平台白名单时,目标平台必须命中。
 
-    2026-09-15(R13):给「run() 内部自带平台分支、但某平台其实没实现」的模块
+    2026-09-15:给「run() 内部自带平台分支、但某平台其实没实现」的模块
     一个硬禁用手段 —— 例如 shell(termios/pty)标 `"platforms": ["linux"]` 后,
     对 windows beacon 下发会被当场拒绝而不是运行期报错。
     平台未知/空、或模块未声明 platforms 时一律放行(保持旧行为)。
@@ -114,7 +114,7 @@ def select_entry(funcs, platform: str, cross_platform: bool = False):
     Returns:
         选中的函数名；无可用实现返回 None。
 
-    2026-09-15(R13):此前只要没有 `run_<platform>` 就无条件回退 `run()`,于是
+    2026-09-15:此前只要没有 `run_<platform>` 就无条件回退 `run()`,于是
     只写了 POSIX 实现的模块(priv_esc/netinfo/ls/proc_kill 等)会照发给 windows
     beacon,植入物运行时才抛异常、操作者只看到「任务失败无原因」(第二/三批修复
     后还会白走 12 次退避重试)。现规则:

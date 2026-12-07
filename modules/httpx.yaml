@@ -1,4 +1,5 @@
 name: httpx_module
+priority: 82            # A/B 快速发现与探测(越大越先被处理)
 description: httpx HTTP 探活 — 探测存活并产出 DNS_NAME/URL/ICON_PATH；同时把标题/状态码/技术栈/证书汇总成 FINDING(JSON)
 runtime:
   max_concurrency: 8
@@ -6,7 +7,7 @@ allowed_output_events:
   - DNS_NAME
   - URL
   - ICON_PATH
-  # R26:标题/状态码/技术栈/证书汇总为一条 FINDING(JSON 字符串,与 nmap 模块同风格)
+  # 标题/状态码/技术栈/证书汇总为一条 FINDING(JSON 字符串,与 nmap 模块同风格)
   - FINDING
 io_contract:
   input_events:

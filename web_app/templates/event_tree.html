@@ -159,7 +159,7 @@ function eventTitle(evt) {
         '<br>fp: ' + escapeHtml((evt.fingerprint || '').slice(0, 16)) + '...</small>';
 }
 
-/* M-6 事件类型分色:资产发现青 / 端口服务绿 / 指纹技术紫 / 漏洞风险红,其余灰蓝 */
+/* 事件类型分色:资产发现青 / 端口服务绿 / 指纹技术紫 / 漏洞风险红,其余灰蓝 */
 var FS3_EVT_COLORS = {
     'INPUT':          ['#0e2a3a', '#22d3ee'],
     'DNS_NAME':       ['#0e2a3a', '#22d3ee'],
@@ -380,14 +380,19 @@ function searchGraph() {
     if (!q) return;
     var box = document.getElementById('search-results');
     box.innerHTML = '<div class="loading">搜索中...</div>';
-    fetch('/api/event-tree/search?value=' + encodeURIComponent(q))
+    // 默认全量扫描(scope 不截断): meta=1 取统计 + limit=200 只限制显示条数
+    fetch('/api/event-tree/search?meta=1&limit=200&value=' + encodeURIComponent(q))
         .then(function(resp) { return resp.json(); })
-        .then(function(items) {
-            if (!items || !items.length) {
-                box.innerHTML = '<div style="color:var(--text-muted);font-size:0.78rem;">未找到</div>';
+        .then(function(data) {
+            var items = (data && data.items) || [];
+            if (!items.length) {
+                box.innerHTML = '<div style="color:var(--text-muted);font-size:0.78rem;">未找到（已全量搜索 ' +
+                    ((data && data.scanned) || 0) + ' 条）</div>';
                 return;
             }
-            var html = '<div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px;">' + items.length + ' 个结果（仅最近 1000 条内搜索）</div>';
+            var html = '<div style="font-size:0.76rem;color:var(--text-muted);margin-bottom:6px;">显示 ' +
+                items.length + ' 个结果（全量扫描 ' + (data.scanned || 0) + ' 条' +
+                (data.matched > items.length ? '，共命中 ' + data.matched + ' 条' : '') + '，无窗口截断）</div>';
             items.forEach(function(item) {
                 cacheEvent(normalizeEvent(item));
                 html += '<div class="graph-result-item" onclick="renderPath(\'' + jsEscape(item.fp) + '\')">' +

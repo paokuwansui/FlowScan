@@ -1,4 +1,5 @@
 name: nmap_module
+priority: 56            # D 重型枚举(越大越先被处理)
 description: Nmap 深度扫描 — 版本/OS/漏洞脚本检测，每个端口一条 FINDING(JSON 结构)
 runtime:
   max_concurrency: 2

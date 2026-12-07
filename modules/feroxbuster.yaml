@@ -1,4 +1,5 @@
 name: feroxbuster_module
+priority: 44            # E 深度扫描(越大越先被处理)
 description: Feroxbuster 目录扫描 — 快速路径发现(JS/备份/敏感目录),输出 URL 与 403_URL
 runtime:
   max_concurrency: 2

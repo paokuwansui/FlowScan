@@ -63,7 +63,7 @@ SAFE_BUILTINS = {
     "all": all,
     "isinstance": isinstance,
     "type": type,
-    # ── 2026-09-15(R28)补充:模块 YAML 的 transform/parse 代码常用这些,此前
+    # ── 2026-09-15补充:模块 YAML 的 transform/parse 代码常用这些,此前
     # 缺失会 NameError → CodeExecutionError → 事件被当「解析失败」(链路静默)。
     # 只补纯数据处理/输出类,继续排除逃逸面大的:eval/exec/compile/open/input/
     # globals/locals/vars/dir/getattr/setattr/delattr/__import__ 之外的动态加载。

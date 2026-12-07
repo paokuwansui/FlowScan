@@ -1,4 +1,5 @@
 name: asn_module
+priority: 76            # C 归属与端口(越大越先被处理)
 description: ASN 枚举 — 域名/组织名查 bgpview 得到 ASN 及其 IP 前缀,产出 IP_RANGE 供端口扫描
 runtime:
   max_concurrency: 8

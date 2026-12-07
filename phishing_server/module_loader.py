@@ -36,7 +36,7 @@ class ModuleInfo:
 def param_default(params, name: str) -> str:
     r"""参数缺省值(单一实现,B8):优先 params 第三元素,否则从 hint 正则兜底。
 
-    R30 规则:显式第三元素最可靠;老格式正则兜底时剥掉标点,且「纯中文说明文字」
+    规则:显式第三元素最可靠;老格式正则兜底时剥掉标点,且「纯中文说明文字」
     (如「常见站点」)判定为无默认值 —— 中文默认值(如弹窗标题「登录验证」)请用第三元素。
     """
     hint = ""
@@ -48,7 +48,7 @@ def param_default(params, name: str) -> str:
         if len(dp) > 1:
             hint = str(dp[1] or "")
         break
-    m = re.search(r"默认\s*([^\s,;()（）\[\]【】\"'`]+)", hint)
+    m = re.search(r"默认\s*([^\s,;()\[\]【】\"'`]+)", hint)
     if not m:
         return ""
     val = m.group(1).strip()
@@ -160,7 +160,7 @@ class JsModuleLoader:
         for p in params:
             if isinstance(p, (list, tuple)) and len(p) >= 1 and isinstance(p[0], str):
                 hint = p[1] if len(p) > 1 and isinstance(p[1], str) else ""
-                # 第三元素 = 显式默认值(R30):保留传给构建表单/构建接口,
+                # 第三元素 = 显式默认值:保留传给构建表单/构建接口,
                 # 不再让前后端从 hint 文案里正则猜
                 if len(p) > 2 and p[2] is not None:
                     norm.append((p[0], hint, str(p[2])))

@@ -1,6 +1,8 @@
 """页面视图路由:资产截图/图标 + xray 报告。"""
 import json
 import os
+import socket
+import time
 from datetime import datetime
 
 from flask import Response, render_template, request
@@ -25,6 +27,86 @@ def _xray_listen_addr() -> str:
     return "0.0.0.0:65502"
 
 
+def _xray_runtime_state(redis=None) -> dict:
+    """xray 运行时可观测状态:监听是否在、报告文件是否已生成、日志尾部、代理地址可达性提示。
+
+    为什么需要:被动模式下 xray **只在产生第一条发现后才创建报告文件** ——
+    没有文件时页面看起来像"坏了",实际是"还没有发现"。把这些状态摊开给用户看,
+    就不用再猜是 docker/挂载/路径的问题。
+    """
+    state = {
+        "addr": _xray_listen_addr(),
+        "listening": False,
+        "files": [],
+        "log_path": "/tmp/xray.log",
+        "log_tail": [],
+        "log_mtime": "",
+        "proxy_cfg": "",
+        "warn": "",
+    }
+    host, _, port = state["addr"].rpartition(":")
+    probe_host = "127.0.0.1" if host in ("", "0.0.0.0", "::", "*") else host
+    try:
+        with socket.create_connection((probe_host, int(port)), timeout=0.5):
+            state["listening"] = True
+    except Exception:
+        state["listening"] = False
+    # 报告文件(JSON/HTML 两条都可能存在)
+    root = project_root()
+    for rel in ("reports/xray_out.json", "reports/xray_out.html",
+                "bin/xray/reports/xray_out.json"):
+        full = os.path.join(root, *rel.split("/"))
+        item = {"rel": rel, "exists": False, "size": 0, "mtime": ""}
+        if os.path.isfile(full):
+            try:
+                item["exists"] = True
+                item["size"] = os.path.getsize(full)
+                item["mtime"] = datetime.fromtimestamp(
+                    os.path.getmtime(full)).strftime("%Y-%m-%d %H:%M:%S")
+            except OSError:
+                pass
+        state["files"].append(item)
+    # 日志尾部(容器里 entrypoint 把 xray 输出重定向到 /tmp/xray.log)
+    try:
+        if os.path.isfile(state["log_path"]):
+            state["log_mtime"] = datetime.fromtimestamp(
+                os.path.getmtime(state["log_path"])).strftime("%Y-%m-%d %H:%M:%S")
+            with open(state["log_path"], "r", encoding="utf-8", errors="replace") as f:
+                state["log_tail"] = f.read().splitlines()[-12:]
+    except OSError:
+        pass
+    # 代理配置 + "回环地址 + 远端 worker" 的经典坑
+    import yaml
+    try:
+        with open(os.path.join(project_root(), "config.yaml"), "r", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+        state["proxy_cfg"] = str(cfg.get("xray_remote_http_proxy") or "")
+    except Exception:
+        pass
+    if state["proxy_cfg"]:
+        phost = state["proxy_cfg"].split("//")[-1].split("/")[0].rpartition(":")[0]
+        if phost in ("127.0.0.1", "localhost") and redis is not None:
+            try:
+                remote = []
+                for nid in (redis.conn.smembers("fs3:nodes") or []):
+                    info = redis.conn.hgetall("fs3:node:%s" % nid) or {}
+                    h = info.get("host", "")
+                    if isinstance(h, str) and h.startswith('"'):
+                        h = h.strip('"')
+                    if h and h != socket.gethostname():
+                        remote.append(h)
+                if remote:
+                    state["warn"] = ("xray_remote_http_proxy 指向回环地址(%s),"
+                                     "但已有远端 worker(%s) —— katana 在 worker 上会把代理"
+                                     "连到它自己,流量进不了 xray。请改成主节点可达地址:"
+                                     "http://<主节点IP>:%s"
+                                     % (state["proxy_cfg"], ",".join(sorted(set(remote))[:3]),
+                                        port or "65502"))
+            except Exception:
+                pass
+    return state
+
+
 def register(app):
     @app.route("/xray-report")
     @login_required
@@ -46,12 +128,17 @@ def register(app):
         tab = request.args.get("tab", "json" if findings else "html")
         if tab not in ("json", "html"):
             tab = "json" if findings else "html"
+        try:
+            _redis = app.config["get_redis"]()
+        except Exception:
+            _redis = None
         return render_template(
             "xray_report.html",
             html_exists=html_exists, size=size, mtime=mtime,
             findings=findings, sev_counts=sev_counts, tab=tab,
             xray_parse_failed=xray_parse_failed,
             xray_port=_xray_listen_addr(),
+            xray_state=_xray_runtime_state(_redis),
         )
 
     @app.route("/xray-report/raw")

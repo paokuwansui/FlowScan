@@ -40,7 +40,7 @@ def run(output, error="", arg="", disp=None, bid=""):
         return json.dumps({"dl_error": str(e)})
 
     if chunk + 1 >= total:
-        # R11:本次下载完成 → 清掉上一次的失败原因(避免旧错误一直挂着误导)
+        # 本次下载完成 → 清掉上一次的失败原因(避免旧错误一直挂着误导)
         return json.dumps({"dl_error": ""})
 
     if chunk + 1 < total and disp is not None and bid:

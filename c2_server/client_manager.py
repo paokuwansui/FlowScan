@@ -65,7 +65,7 @@ class ClientRecord:
         self.sys_user = ""
         self.sys_os = ""
         self.sys_platform = ""
-        self.dl_error = ""      # R11:最近一次下载失败原因(回传给操作者看)
+        self.dl_error = ""      # 最近一次下载失败原因(回传给操作者看)
         self.ul_error = ""      # 最近一次上传失败原因(串行续传中断等)
 
     def __repr__(self) -> str:
@@ -235,7 +235,7 @@ class ClientManager:
     _METADATA_FIELDS = ("sys_user", "sys_os", "sys_platform",
                         "priv_suid_n", "priv_suid_gtfobins_n", "priv_cve_list",
                         "kernel_version", "sys_distro",
-                        # R11:download 失败原因此前不在白名单 → 结果处理器算出来了
+                        # download 失败原因此前不在白名单 → 结果处理器算出来了
                         # 却被这里丢掉,操作者只看到「任务已下发」
                         "dl_error", "ul_error")
 

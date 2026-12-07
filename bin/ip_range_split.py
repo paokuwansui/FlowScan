@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """IP_RANGE → 单个 IP_ADDRESS 展开器。
 
-输入一个或多个 CIDR(逗号分隔),逐 IP 输出 JSON 行,供 FlowScan3
+输入一个或多个 CIDR(逗号分隔),逐 IP 输出 JSON 行,供 FlowScan
 output_parse_code 消费。不做任何过滤(黑名单/CDN/私网均不过滤),
 不设展开上限 —— 注意 ipaddress 迭代对任意前缀长度均不设防
 (IPv4 /0、IPv6 /64 也能迭代),网段越大输出行数越多,请自行评估

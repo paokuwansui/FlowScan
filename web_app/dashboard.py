@@ -15,7 +15,9 @@ from ._helpers import (
     _execution_flow_graph,
     _list_events,
     _queue_stats,
+    _search_events,
     _tool_registry,
+    _iter_event_values,
 )
 
 
@@ -150,13 +152,62 @@ def register(app):
     @app.route("/api/event-tree/search")
     @login_required
     def event_tree_search():
-        query = request.args.get("value", "").strip().lower()
+        """按值搜索事件 —— **默认全量扫描**(不设 1000 窗口)。
+
+        参数:
+          value        关键字(大小写不敏感的子串)
+          event_type   可选,限定单一事件类型(只扫该类型索引)
+          limit        返回条数上限;缺省 500,`limit=0` = 全部返回
+          offset       分页偏移
+          meta=1       返回 JSON 对象(含 matched/scanned/elapsed);否则只返回数组
+          fast=1       兼容旧行为:仅在最近 1000 条内搜、最多 50 条(树选择器极快路径)
+        返回头: X-Search-Matched / X-Search-Scanned / X-Search-Elapsed /
+                X-Search-Limited(1=返回条数被 limit 截断, 扫描范围未截断) /
+                X-Search-Scope(full | recent1000)
+        """
+        query = request.args.get("value", "").strip()
+        meta = request.args.get("meta") == "1"
+        fast = request.args.get("fast") == "1"
         if not query:
-            return jsonify([])
+            payload = {"ok": True, "items": [], "matched": 0, "scanned": 0,
+                       "elapsed": 0.0, "limited": False, "returned": 0,
+                       "scope": "full", "truncated": False}
+            return jsonify(payload if meta else [])
         redis = app.config["get_redis"]()
+        if not fast:
+            event_type = request.args.get("event_type", "").strip()
+            raw_limit = request.args.get("limit", "").strip()
+            offset = max(0, _to_int(request.args.get("offset"), 0))
+            limit = 500
+            if raw_limit:
+                lim = _to_int(raw_limit, 500)
+                limit = lim if lim > 0 else None          # 0/负数 = 全部返回
+            # 要 meta 就顺带算准确总数;只要数组时用快路径(凑够一页即停)
+            res = _search_events(redis, query, event_type, offset=offset,
+                                 limit=limit, need_total=meta or limit is None)
+            items = [{"fp": it["fp"], "event_type": it["type"], "value": it["value"],
+                      "source_tool": it["source"], "tool_name": it["source"],
+                      "created_at": it["time"]} for it in res["items"]]
+            limited = (limit is not None and len(items) >= limit
+                       and (res["matched"] > len(items) or not meta))
+            payload = {"ok": True, "items": items, "returned": len(items),
+                       "matched": res["matched"], "scanned": res["scanned"],
+                       "elapsed": res["elapsed"], "limited": limited,
+                       "total_in_index": res["total_in_index"],
+                       "scope": "full", "truncated": False}
+            resp = jsonify(payload if meta else items)
+            resp.headers["X-Search-Matched"] = str(payload["matched"])
+            resp.headers["X-Search-Scanned"] = str(payload["scanned"])
+            resp.headers["X-Search-Elapsed"] = str(payload["elapsed"])
+            resp.headers["X-Search-Limited"] = "1" if limited else "0"
+            resp.headers["X-Search-Scope"] = "full"
+            return resp
+        # fast=1: 旧行为(最近 1000 条内、最多 50 条)
         matches = []
-        for event in _list_events(redis, limit=1000):   # 硬上限：只搜最近 1000 条
-            if query in (event.get("value") or "").lower():
+        scanned = 0
+        for event in _list_events(redis, limit=1000):
+            scanned += 1
+            if query.lower() in (event.get("value") or "").lower():
                 matches.append({
                     "fp": event.get("fingerprint", ""),
                     "event_type": event.get("event_type", ""),
@@ -166,7 +217,14 @@ def register(app):
                 })
                 if len(matches) >= 50:
                     break
-        return jsonify(matches)
+        payload = {"ok": True, "items": matches, "returned": len(matches),
+                   "matched": len(matches), "scanned": scanned, "elapsed": 0.0,
+                   "limited": True, "scope": "recent1000", "truncated": True}
+        resp = jsonify(payload if meta else matches)
+        resp.headers["X-Search-Scanned"] = str(scanned)
+        resp.headers["X-Search-Truncated"] = "1"
+        resp.headers["X-Search-Scope"] = "recent1000"
+        return resp
 
     @app.route("/api/events/recursive-children")
     @login_required
@@ -179,6 +237,34 @@ def register(app):
             return jsonify({"ok": False, "error": "事件不存在"})
         data = redis.get_recursive_children(fp)
         return jsonify({"ok": True, **data})
+
+    @app.route("/event-query/export")
+    @login_required
+    def event_query_export():
+        """把当前筛选条件下的事件值**一行一个**导出为 txt(全量, 流式, 不受分页限制)。
+
+        参数: type(事件类型, 空=全部类型)、search(值关键字, 可选)。
+        文件名: events-<类型或all>-<时间戳>.txt, UTF-8 纯文本。
+        """
+        redis = app.config["get_redis"]()
+        selected_type = request.args.get("type", "").strip()
+        term = request.args.get("search", "").strip()
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+
+        def generate():
+            try:
+                for value in _iter_event_values(redis, term, selected_type):
+                    yield value + "\n"
+            except Exception as exc:                      # 流已开始, 只能落一行注释
+                yield "# [EXPORT-ERROR] %s: %s\n" % (type(exc).__name__, exc)
+
+        fname = "events-%s-%s.txt" % (selected_type or "all", stamp)
+        resp = Response(generate(), mimetype="text/plain; charset=utf-8")
+        resp.headers["Content-Disposition"] = 'attachment; filename="%s"' % fname
+        resp.headers["Cache-Control"] = "no-store"
+        resp.headers["X-Export-Scope"] = "type=%s search=%s" % (selected_type or "*",
+                                                               term or "*")
+        return resp
 
     @app.route("/event-query")
     @login_required
@@ -205,46 +291,23 @@ def register(app):
                     "fp": event.get("fingerprint", ""),
                     "source": event.get("source_tool", ""),
                     "time": event.get("created_at", 0),
+                    "priority": redis.event_priority(event),
                 }
                 for event in _list_events(redis, event_type=selected_type, limit=per_page, offset=(page - 1) * per_page)
             ]
         search_results = []
         search_total = 0
-        # 搜索窗口:选中类型时放大(单类型时间索引 zrevrange 开销小),
-        # 未选类型时保持全类型 1000 条硬上限,避免全量集合扫描。
-        # 分页基于窗口内过滤结果,窗口越大搜索结果越完整。
-        search_window = 0
+        search_scan = None
+        search_window = 0      # 0 = 全量(不再按 1000/5000 条窗口截断)
+        # 搜索: **全量扫描**(全部类型或选中的单一类型),不设 1000/5000 窗口 ——
+        # 老事件也能搜到;代价是要扫完索引,故把扫描条数/耗时回显给用户。
         if search_term:
-            term = search_term.lower()
-            all_results = []
-            if selected_type:
-                search_window = 5000
-                for event in _list_events(redis, event_type=selected_type, limit=search_window):
-                    value = event.get("value", "")
-                    if term in value.lower():
-                        all_results.append({
-                            "value": value,
-                            "fp": event.get("fingerprint", ""),
-                            "type": event.get("event_type", ""),
-                            "source": event.get("source_tool", ""),
-                            "time": event.get("created_at", 0),
-                        })
-            else:
-                search_window = 1000
-                for event in _list_events(redis, limit=search_window):   # 硬上限:只搜最近 1000 条
-                    value = event.get("value", "")
-                    if term in value.lower():
-                        all_results.append({
-                            "value": value,
-                            "fp": event.get("fingerprint", ""),
-                            "type": event.get("event_type", ""),
-                            "source": event.get("source_tool", ""),
-                            "time": event.get("created_at", 0),
-                        })
-            search_total = len(all_results)
+            res = _search_events(redis, search_term, selected_type, need_total=True)
+            search_scan = res
+            search_total = res["matched"]
             total_pages = max(1, ceil(search_total / per_page))
             page = min(page, total_pages)
-            search_results = all_results[(page - 1) * per_page: page * per_page]
+            search_results = res["items"][(page - 1) * per_page: page * per_page]
         # 类型计数(左侧栏徽章):一次 pipeline 批量 zcard,事件类型数量级很小
         type_counts = {}
         if event_types:
@@ -264,6 +327,7 @@ def register(app):
             search_results=search_results,
             search_total=search_total,
             search_window=search_window,
+            search_scan=search_scan,
             page=page,
             per_page=per_page,
             total_pages=total_pages,

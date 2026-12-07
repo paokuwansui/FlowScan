@@ -61,7 +61,15 @@
                     <textarea name="events_batch" rows="10" class="form-control" aria-label="批量注入的事件(每行一个)"
                         placeholder="example.com（自动识别为 INPUT）&#10;[INPUT]任意文本&#10;[DNS_NAME]example.com&#10;[URL]https://example.com&#10;[URL_UNVERIFIED]https://example.com&#10;[IP_ADDRESS]1.1.1.1&#10;[IP_RANGE]10.0.0.0/24&#10;[OPEN_TCP_PORT]1.1.1.1:443&#10;[OPEN_UDP_PORT]1.1.1.1:53&#10;[DNS_NAME_UNRESOLVED]nx.example.com"></textarea>
                 </div>
-                <button type="submit" class="btn btn-primary">批量注入</button>
+                <div class="form-row" style="align-items:flex-end;gap:10px;flex-wrap:wrap;">
+                    <div class="form-group" style="margin:0;">
+                        <label for="inject-priority">优先级（0~1000，越大越先被处理；默认 200）</label>
+                        <input type="number" id="inject-priority" name="priority" class="form-control"
+                               min="0" max="1000" step="1" value="200"
+                               aria-label="注入事件的优先级" style="max-width:150px;font-family:var(--font-mono);">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-bottom:2px;">批量注入</button>
+                </div>
             </form>
         </div>
     </div>
@@ -69,6 +77,69 @@
     {# ── 批量移除 ── #}
     <div class="card">
         <h3>批量移除事件</h3>
+
+        {# 按「事件类型 + 值/正则」批量移除(带预览, 不删除前先看命中数) #}
+        {% set _pp = pattern_preview %}
+        <form method="POST" action="{{ url_for('events_remove_by_pattern') }}" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px dashed var(--border);">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <div class="form-row" style="align-items:flex-end;gap:8px;flex-wrap:wrap;">
+                <div class="form-group" style="margin:0;min-width:150px;">
+                    <label for="rm-type">事件类型</label>
+                    <select id="rm-type" name="event_type" class="form-control" aria-label="按事件类型筛选">
+                        <option value="*">* 全部类型</option>
+                        {% for t in event_types %}
+                        <option value="{{ t }}" {% if _pp and _pp.event_type == t %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin:0;flex:1;min-width:260px;">
+                    <label for="rm-pattern">匹配值 / 正则表达式</label>
+                    <input type="text" id="rm-pattern" name="pattern" class="form-control"
+                           style="font-family:var(--font-mono);" aria-label="匹配值或正则表达式"
+                           placeholder="未开启正则: 精确匹配; 开启正则: 写正则表达式"
+                           value="{{ _pp.pattern if _pp else '' }}">
+                </div>
+                <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text-muted);font-size:0.85rem;padding-bottom:8px;">
+                    <input type="checkbox" id="rm-regex" name="use_regex" value="1"
+                           onchange="toggleRegexHint()" {% if _pp and _pp.use_regex %}checked{% endif %}>
+                    开启正则
+                </label>
+                <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text-muted);font-size:0.85rem;padding-bottom:8px;">
+                    <input type="checkbox" name="cascade" value="1" {% if not _pp or _pp.cascade %}checked{% endif %}>
+                    同时移除子事件
+                </label>
+                <button type="submit" name="preview" value="1" class="btn btn-sm">预览匹配</button>
+                <button type="submit" class="btn btn-sm btn-danger">批量移除</button>
+            </div>
+            <p class="help-text" id="rm-hint" style="margin-top:8px;">
+                未开启正则：按整值<strong>精确匹配</strong>（忽略大小写）；勾选「开启正则」后，输入按<strong>正则表达式</strong>解释（re.search 语义、忽略大小写）。先「预览匹配」确认命中数再移除。
+            </p>
+        </form>
+
+        {% if _pp %}
+        <div style="margin-bottom:14px;padding:10px 12px;border-radius:var(--radius-sm);font-size:0.82rem;
+                    background:{% if _pp.count %}rgba(34,197,94,0.10){% else %}rgba(148,163,184,0.12){% endif %};
+                    border:1px solid var(--border);">
+            <div>
+                预览：类型 <code>{{ _pp.event_type }}</code> · 匹配式 <code>{{ _pp.pattern }}</code> ·
+                模式 <strong>{{ '正则' if _pp.use_regex else '精确值' }}</strong> ·
+                命中 <strong>{{ _pp.count }}</strong> 个事件（扫描 {{ _pp.scanned }} 条{% if _pp.truncated %}，已达扫描上限，建议收窄类型或正则{% endif %}）
+            </div>
+            {% if _pp.samples %}
+            <div style="margin-top:6px;color:var(--text-muted);font-family:var(--font-mono);font-size:0.76rem;">
+                {% for smp in _pp.samples %}
+                <div>[{{ smp.event_type }}] {{ smp.value[:70] }} <span style="opacity:.6;">{{ smp.fp[:10] }}..</span></div>
+                {% endfor %}
+                {% if _pp.count > _pp.samples|length %}<div style="opacity:.6;">…另有 {{ _pp.count - _pp.samples|length }} 个</div>{% endif %}
+            </div>
+            {% endif %}
+            {% if _pp.count %}
+            <div style="margin-top:6px;color:var(--text-muted);">确认无误后点上面的「批量移除」即删除这 {{ _pp.count }} 个事件{% if _pp.cascade %}（含子事件）{% endif %}。</div>
+            {% else %}
+            <div style="margin-top:6px;color:var(--text-muted);">没有命中任何事件，请检查匹配式或换个事件类型。</div>
+            {% endif %}
+        </div>
+        {% endif %}
 
         <div style="margin-bottom:12px;">
             <form method="GET" action="{{ url_for('events') }}" class="form-row">
@@ -84,13 +155,16 @@
         {% if search_val %}
         <div style="margin-bottom:12px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;">
             <div style="padding:7px 12px;background:var(--surface-2);font-size:0.78rem;color:var(--text-muted);border-bottom:1px solid var(--border);font-family:var(--font-mono);">
-                搜索 "{{ search_val }}" — {{ events|length }} 个结果（仅最近 {{ search_window }} 条内搜索，大库请到事件查询页先选类型再搜）
+                搜索 "{{ search_val }}" — 命中 {{ (search_scan.matched if search_scan else events|length) }} 个（全量扫描 {{ (search_scan.scanned if search_scan else 0) }} 条{% if search_scan %}，用时 {{ '%.3f'|format(search_scan.elapsed) }}s{% endif %}{% if search_scan and search_scan.matched > events|length %}；本页显示前 {{ events|length }} 条，完整结果请到「事件查询」页分页查看{% endif %}）
             </div>
             {% for evt in events %}
             <div style="display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--border);font-size:0.82rem;">
                 <span class="badge badge-event" style="min-width:84px;">{{ evt.event_type }}</span>
                 <span class="mono" style="flex:1;font-size:0.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ evt.value[:80] }}</span>
+                <span class="eq-value-pri" title="优先级:数字越大越先被处理">P{{ evt.priority if evt.priority is defined else 50 }}</span>
                 <span class="fp-cell">{{ evt.fingerprint[:12] }}..</span>
+                <button type="button" class="btn btn-sm btn-secondary"
+                        onclick="evEditOpen('{{ evt.fingerprint }}')" title="编辑该事件(类型/值/优先级)与删除">编辑</button>
                 <a href="{{ url_for('event_query', path=evt.fingerprint) }}" class="btn btn-sm btn-secondary">路径</a>
                 <form method="POST" action="{{ url_for('events_remove') }}" style="display:inline;margin:0;">
                     <input type="hidden" name="fingerprints" value="[{{ evt.event_type }}]{{ evt.value }}">
@@ -134,7 +208,8 @@
         <div class="card-title">
             <h3 style="margin:0;">Redis 动态规则</h3>
             <div class="action-buttons">
-                <button class="btn btn-sm btn-primary" onclick="showAddModal()">+ 新增规则</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="showAddModal()" title="新增黑名单规则">+ 新增规则</button>
+                <button type="button" class="btn btn-sm" onclick="showBatchModal('blacklist')" title="一行一个, 批量粘贴导入黑名单">批量导入</button>
                 <button class="btn btn-sm btn-secondary" onclick="reloadFileRules()">重载文件规则</button>
             </div>
         </div>
@@ -209,7 +284,10 @@
     <div class="card">
         <div class="card-title">
             <h3 style="margin:0;">Redis 白名单规则</h3>
-            <button class="btn btn-sm btn-primary" onclick="showAddModal('whitelist')">+ 新增白名单规则</button>
+            <div class="action-buttons">
+                <button type="button" class="btn btn-sm btn-primary" onclick="showAddModal('whitelist')" title="新增白名单规则">+ 新增规则</button>
+                <button type="button" class="btn btn-sm" onclick="showBatchModal('whitelist')" title="一行一个, 批量粘贴导入白名单">批量导入</button>
+            </div>
         </div>
         <p class="help-text" style="margin-top:10px;">白名单为空时<strong>放行所有事件</strong>；一旦设置规则，则<strong>只有命中规则的事件才允许入队</strong>，其余全部丢弃。匹配规则：<em>任一命中即放行</em>，忽略大小写。</p>
         <table class="table" id="whitelist-rules-table">
@@ -256,10 +334,18 @@
     </div>
 </div>
 
-{# ── 新增规则模态框 ── #}
-<div id="add-modal" class="modal-backdrop" style="display:none;">
-    <div class="modal">
-        <h3 id="add-modal-title">新增 Redis 规则</h3>
+{# ── 新增规则模态框: 与「批量导入」同一套机制(fs3-modal-backdrop + display:none !important
+       + setProperty('display','flex','important')), 否则会出现"点了没反应" ── #}
+<div id="add-modal" class="fs3-modal-backdrop"
+     style="display:none !important;position:fixed;top:0;right:0;bottom:0;left:0;z-index:1100;
+            background:rgba(2,5,12,0.88);align-items:center;justify-content:center;
+            padding:16px;overflow:auto;">
+    <div class="fs3-modal-card"
+         style="background:var(--surface);border:1px solid var(--border-bright);border-radius:14px;
+                padding:26px;width:92%;max-width:560px;max-height:88vh;overflow:auto;margin:auto;
+                box-shadow:0 0 60px rgba(34,211,238,0.12),0 24px 60px rgba(0,0,0,0.5);">
+        <h3 id="add-modal-title" style="margin:0 0 6px;">新增规则</h3>
+        <p class="help-text" id="add-modal-sub" style="margin:0 0 14px;">目标：黑名单</p>
         <div class="form-group">
             <label for="add-event-type">事件类型</label>
             <select id="add-event-type" class="form-control">
@@ -292,9 +378,44 @@
             <input type="text" id="add-comment" class="form-control" placeholder="例如: 临时屏蔽 CDN">
         </div>
         <div id="add-preview" style="padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;min-height:20px;"></div>
+        <div id="add-error" style="display:none;padding:8px 12px;background:rgba(239,68,68,0.12);color:var(--danger);border-radius:var(--radius-sm);font-size:0.8rem;margin-bottom:12px;"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end;">
             <button class="btn btn-secondary" onclick="closeAddModal()">取消</button>
             <button class="btn btn-primary" onclick="addRule()">确定</button>
+        </div>
+    </div>
+</div>
+
+{# ── 批量导入模态框: 一行一个值(fs3 风格居中, setProperty 控制显隐) ── #}
+<div id="batch-modal" class="fs3-modal-backdrop" style="display:none !important;position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;background:rgba(2,5,12,0.78);align-items:center;justify-content:center;">
+    <div class="fs3-modal-card" style="background:var(--surface);border:1px solid var(--border-bright);border-radius:14px;padding:26px;width:92%;max-width:560px;box-shadow:0 0 60px rgba(34,211,238,0.12),0 24px 60px rgba(0,0,0,0.5);max-height:88vh;overflow:auto;">
+        <h3 id="batch-modal-title" style="margin:0 0 6px;">批量导入</h3>
+        <p class="help-text" style="margin:0 0 14px;">一行一个匹配值；空行与 <code>#</code> 开头的行忽略，重复值自动去重，已存在的规则会跳过。</p>
+        <div class="form-group">
+            <label for="batch-event-type">事件类型</label>
+            <select id="batch-event-type" class="form-control"></select>
+        </div>
+        <div class="form-group">
+            <label for="batch-match-mode">匹配模式</label>
+            <select id="batch-match-mode" class="form-control"></select>
+        </div>
+        <div class="form-group">
+            <label for="batch-comment">备注（可选，整批共用）</label>
+            <input type="text" id="batch-comment" class="form-control" placeholder="例如: 甲方 CDN 白名单">
+        </div>
+        <div class="form-group">
+            <label for="batch-values">匹配值（一行一个）</label>
+            <textarea id="batch-values" class="form-control" rows="10" spellcheck="false"
+                      aria-label="批量匹配值，一行一个"
+                      style="font-family:var(--font-mono);font-size:0.82rem;resize:vertical;min-height:160px;"
+                      placeholder="cloudflare.com&#10;akamai.net&#10;# 以 # 开头的行会被忽略"
+                      oninput="updateBatchCount()"></textarea>
+            <p class="help-text" id="batch-count" style="margin-top:6px;">0 条待导入</p>
+        </div>
+        <div id="batch-result" style="display:none;padding:9px 12px;border-radius:var(--radius-sm);font-size:0.82rem;margin-bottom:12px;"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn btn-secondary" onclick="closeBatchModal()">关闭</button>
+            <button class="btn btn-primary" id="batch-submit" onclick="submitBatch()">导入</button>
         </div>
     </div>
 </div>
@@ -464,18 +585,30 @@ function reloadFileRules() {
 var currentRuleList = 'blacklist';
 
 function showAddModal(list) {
-    currentRuleList = list || 'blacklist';
-    document.getElementById('add-modal-title').textContent =
-        currentRuleList === 'whitelist' ? '新增白名单规则' : '新增 Redis 规则';
-    document.getElementById('add-modal').style.display = 'flex';
-    document.getElementById('add-value').value = '';
-    document.getElementById('add-comment').value = '';
-    document.getElementById('add-preview').innerHTML = '';
-    document.getElementById('add-value').focus();
+    try {
+        currentRuleList = list || 'blacklist';
+        var isW = currentRuleList === 'whitelist';
+        var modal = document.getElementById('add-modal');
+        if (!modal) { fs3ReportError('找不到 #add-modal, 页面可能未加载完整'); return; }
+        document.getElementById('add-modal-title').textContent = '新增规则';
+        var sub = document.getElementById('add-modal-sub');
+        if (sub) sub.textContent = '目标：' + (isW ? '白名单' : '黑名单');
+        document.getElementById('add-value').value = '';
+        document.getElementById('add-comment').value = '';
+        document.getElementById('add-preview').innerHTML = '';
+        var _err = document.getElementById('add-error');
+        if (_err) { _err.style.display = 'none'; _err.textContent = ''; }
+        // 与「批量导入」一致: 内联 display:none !important 只能用 setProperty(...,'important') 覆盖
+        modal.style.setProperty('display', 'flex', 'important');
+        document.getElementById('add-value').focus();
+    } catch (e) {
+        fs3ReportError('打开新增规则弹窗失败: ' + (e && e.message ? e.message : e));
+    }
 }
 
 function closeAddModal() {
-    document.getElementById('add-modal').style.display = 'none';
+    var modal = document.getElementById('add-modal');
+    if (modal) modal.style.setProperty('display', 'none', 'important');
 }
 
 function updatePreview() {
@@ -524,7 +657,13 @@ function addRule() {
     var mm = document.getElementById('add-match-mode').value;
     var val = document.getElementById('add-value').value.trim();
     var comment = document.getElementById('add-comment').value.trim();
-    if (!val) { alert('匹配值不能为空'); return; }
+    var errBox = document.getElementById('add-error');
+    errBox.style.display = 'none';
+    function addFailed(msg) {
+        errBox.style.display = 'block';
+        errBox.textContent = msg;
+    }
+    if (!val) { addFailed('匹配值不能为空'); return; }
     var api = currentRuleList === 'whitelist' ? '/api/whitelist/add' : '/api/blacklist/add';
     fetch(api, {
         method: 'POST',
@@ -541,10 +680,155 @@ function addRule() {
                 loadRedisRules();
             }
         } else {
-            alert('添加失败: ' + (data.error || '未知错误'));
+            addFailed('添加失败: ' + (data.error || '未知错误'));
         }
     });
 }
+
+// ========== 批量移除: 正则开关提示联动 ==========
+function toggleRegexHint() {
+    var on = document.getElementById('rm-regex');
+    var hint = document.getElementById('rm-hint');
+    var input = document.getElementById('rm-pattern');
+    if (!on || !hint || !input) return;
+    if (on.checked) {
+        hint.innerHTML = '<strong>已开启正则</strong>：输入按正则表达式解释（re.search 语义、忽略大小写）。'
+            + '例如 <code>(^|[.])cloudflare[.]com$</code> 命中 cloudflare.com 及其子域；'
+            + '<code>[.]cdn[.]</code> 命中所有含 .cdn. 的值。';
+        input.placeholder = '例如: (^|[.])cloudflare[.]com$';
+    } else {
+        hint.innerHTML = '未开启正则：按整值<strong>精确匹配</strong>（忽略大小写）；勾选「开启正则」后，'
+            + '输入按<strong>正则表达式</strong>解释（re.search 语义、忽略大小写）。先「预览匹配」确认命中数再移除。';
+        input.placeholder = '未开启正则: 精确匹配; 开启正则: 写正则表达式';
+    }
+}
+
+// ========== 批量导入(一行一个) ==========
+var batchRuleList = 'blacklist';
+
+function showBatchModal(list) {
+    batchRuleList = list || 'blacklist';
+    var isW = batchRuleList === 'whitelist';
+    document.getElementById('batch-modal-title').textContent =
+        isW ? '批量导入白名单' : '批量导入黑名单';
+    // 事件类型/匹配模式与单条弹窗同源(两处不写死, 避免选项漂移)
+    document.getElementById('batch-event-type').innerHTML =
+        document.getElementById('add-event-type').innerHTML;
+    document.getElementById('batch-match-mode').innerHTML =
+        document.getElementById('add-match-mode').innerHTML;
+    document.getElementById('batch-values').value = '';
+    document.getElementById('batch-comment').value = '';
+    document.getElementById('batch-result').style.display = 'none';
+    document.getElementById('batch-submit').disabled = false;
+    updateBatchCount();
+    document.getElementById('batch-modal').style.setProperty('display', 'flex', 'important');
+    setTimeout(function() { document.getElementById('batch-values').focus(); }, 50);
+}
+
+function closeBatchModal() {
+    document.getElementById('batch-modal').style.setProperty('display', 'none', 'important');
+}
+
+// 与后端 filter.parse_rule_values 同口径: 去首尾空白、跳空行/#注释、去重(不分大小写)
+function batchValues() {
+    var lines = (document.getElementById('batch-values').value || '').split(/\r?\n/);
+    var seen = {}, out = [], comments = 0, dup = 0;
+    for (var i = 0; i < lines.length; i++) {
+        var v = (lines[i] || '').trim();
+        if (!v) continue;
+        if (v.charAt(0) === '#') { comments++; continue; }
+        var k = v.toLowerCase();
+        if (seen[k]) { dup++; continue; }
+        seen[k] = 1;
+        out.push(v);
+    }
+    return {values: out, comments: comments, dup: dup};
+}
+
+function updateBatchCount() {
+    var r = batchValues();
+    var parts = [r.values.length + ' 条待导入'];
+    if (r.comments) parts.push(r.comments + ' 条注释已忽略');
+    if (r.dup) parts.push(r.dup + ' 条重复已去重');
+    document.getElementById('batch-count').textContent = parts.join(' · ');
+}
+
+function submitBatch() {
+    var r = batchValues();
+    var box = document.getElementById('batch-result');
+    var btn = document.getElementById('batch-submit');
+    if (!r.values.length) {
+        box.style.display = 'block';
+        box.style.background = 'rgba(239,68,68,0.12)';
+        box.style.color = 'var(--danger)';
+        box.textContent = '没有可导入的值：请一行输入一个匹配值';
+        return;
+    }
+    var payload = {
+        event_type: document.getElementById('batch-event-type').value,
+        match_mode: document.getElementById('batch-match-mode').value,
+        comment: document.getElementById('batch-comment').value.trim(),
+        values: r.values
+    };
+    btn.disabled = true;
+    box.style.display = 'block';
+    box.style.background = 'rgba(148,163,184,0.12)';
+    box.style.color = 'var(--text-muted)';
+    box.textContent = '导入中... (' + r.values.length + ' 条)';
+    fetch('/api/' + batchRuleList + '/batch', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(d) {
+        btn.disabled = false;
+        if (!d.ok) {
+            box.style.background = 'rgba(239,68,68,0.12)';
+            box.style.color = 'var(--danger)';
+            box.textContent = '导入失败: ' + (d.error || '未知错误');
+            return;
+        }
+        var failedN = (d.failed || []).length;
+        var msg = '✓ 已导入 ' + d.added + ' 条';
+        if (d.skipped) msg += ' · 跳过已存在 ' + d.skipped + ' 条';
+        if (d.duplicates) msg += ' · 去重 ' + d.duplicates + ' 条';
+        if (d.comments) msg += ' · 忽略注释 ' + d.comments + ' 行';
+        if (d.overflow) msg += ' · 超出上限丢弃 ' + d.overflow + ' 条';
+        if (failedN) msg += ' · 失败 ' + failedN + ' 条';
+        box.style.background = failedN ? 'rgba(245,158,11,0.14)' : 'rgba(34,197,94,0.12)';
+        box.style.color = failedN ? '#f59e0b' : 'var(--success)';
+        box.textContent = msg;
+        if (failedN) {
+            var det = document.createElement('div');
+            det.style.marginTop = '6px';
+            det.textContent = d.failed.slice(0, 5).map(function(f) {
+                return f.value + ' → ' + f.error;
+            }).join('；');
+            box.appendChild(det);
+        }
+        if (batchRuleList === 'whitelist') loadWhitelistRules(); else loadRedisRules();
+        document.getElementById('batch-values').value = '';
+        updateBatchCount();
+        if (!failedN) setTimeout(closeBatchModal, 900);
+    })
+    .catch(function(e) {
+        btn.disabled = false;
+        box.style.background = 'rgba(239,68,68,0.12)';
+        box.style.color = 'var(--danger)';
+        box.textContent = '请求失败: ' + e;
+    });
+}
+
+// 遮罩点击 / Esc 关闭
+document.getElementById('batch-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeBatchModal();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    var m = document.getElementById('batch-modal');
+    if (m && m.style.display !== 'none') closeBatchModal();
+});
 
 // ========== 实时测试 ==========
 function testBlacklist() {
@@ -638,4 +922,6 @@ document.getElementById('add-modal').addEventListener('click', function(e) {
     if (e.target === this) closeAddModal();
 });
 </script>
+{% include "_event_edit.html" %}
+
 {% endblock %}

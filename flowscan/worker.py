@@ -79,7 +79,8 @@ class Worker:
     def register_tools(self) -> None:
         """向 redis 注册可用工具(需要 redis 已连接)。"""
         for name, tool in self.tools.items():
-            self.redis.register_tool(name, tool.yaml_path, tool.input_events)
+            self.redis.register_tool(name, tool.yaml_path, tool.input_events,
+                                     priority=getattr(tool, "priority", None))
 
     def _run_module_install(self, script: str, tool_name: str) -> bool:
         """执行模块安装脚本(bash install/<模块>.sh),幂等:工具已装则脚本自行跳过。"""
@@ -310,7 +311,7 @@ class Worker:
                 # register_tool 幂等(配置一致时不写、不 bump 版本),每轮开销仅 16 次 hget。
                 self.register_tools()
                 # 看门狗:刷新每个持有锁的 heartbeat_at,证明本节点仍存活。
-                # R19:心跳时间戳必须与 claim/release 同源(Redis 时钟),
+                # 心跳时间戳必须与 claim/release 同源(Redis 时钟),
                 # 否则节点本地时钟漂移会让别的节点误判本节点已死并抢锁。
                 for tool_name, fp in active_locks:
                     self.redis.heartbeat_lock(tool_name, fp)

@@ -1,4 +1,5 @@
 name: reverse_whois_module
+priority: 72            # C 归属与端口(越大越先被处理)
 description: 反向 whois — 用组织名/域名查 viewdns 反查关联域名,产出 DNS_NAME
 runtime:
   max_concurrency: 4

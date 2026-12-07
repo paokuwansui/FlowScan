@@ -92,6 +92,26 @@ def create_app(config_path: str = "config.yaml", modules_dir: str = "modules") -
                 _redis_pool[key] = client
             return client
 
+    # ── HTML 一律不缓存 ──
+    # 模板改动后用户普通刷新(F5)就能拿到新页面;否则浏览器可能拿缓存/回退缓存,
+    # 表现成"我改完了他还说按钮点不动/界面没变"。
+    import time as _time
+    _BUILD = _time.strftime("%Y-%m-%dT%H:%M:%S")
+
+    @app.after_request
+    def _no_cache_html(resp):
+        ctype = (resp.headers.get("Content-Type") or "").lower()
+        if "text/html" in ctype:
+            resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            resp.headers["Pragma"] = "no-cache"
+            resp.headers["X-FS3-Build"] = _BUILD
+        return resp
+
+    @app.context_processor
+    def _inject_build():
+        # 页面里可读 {{ fs3_build }} / window.FS3_BUILD, 用来判断"是不是旧页面"
+        return {"fs3_build": _BUILD}
+
     app.config["get_redis"] = get_redis
     c2_bridge.set_flowscan_config(config_path)
     phishing_bridge.set_flowscan_config(config_path)

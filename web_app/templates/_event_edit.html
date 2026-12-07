@@ -1,0 +1,333 @@
+{# ════════════════════════════════════════════════════════════════════════════
+   共用:事件「编辑 / 删除」弹窗 + 轻提示(事件管理页、事件查询页都用这一份)
+   调用:
+     evEditOpen('<指纹>')                     打开编辑框(含三档删除)
+   ════════════════════════════════════════════════════════════════════════════ #}
+
+<div id="eq-confirm" class="fs3-modal-backdrop"
+     style="display:none !important;position:fixed;top:0;right:0;bottom:0;left:0;z-index:1300;
+            background:rgba(2,5,12,0.78);
+            padding:16px;overflow:auto;">
+    <div class="fs3-modal-card"
+         style="background:var(--surface);border:1px solid var(--border-bright);border-radius:14px;
+                padding:24px;width:92%;max-width:480px;margin:auto;
+                box-shadow:0 0 60px rgba(34,211,238,0.12),0 24px 60px rgba(0,0,0,0.5);">
+        <h3 id="eq-confirm-title" style="margin:0 0 10px;">确认操作</h3>
+        <p id="eq-confirm-text" class="help-text" style="margin:0 0 18px;white-space:pre-wrap;line-height:1.7;"></p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn btn-secondary" onclick="eqConfirmResolve(false)">取消</button>
+            <button class="btn btn-danger" id="eq-confirm-ok" onclick="eqConfirmResolve(true)">删除</button>
+        </div>
+    </div>
+</div>
+
+<div id="ev-edit" class="fs3-modal-backdrop"
+     style="display:none !important;position:fixed;top:0;right:0;bottom:0;left:0;z-index:1200;
+            background:rgba(2,5,12,0.88);
+            padding:16px;overflow:auto;">
+    <div class="fs3-modal-card"
+         style="background:var(--surface);border:1px solid var(--border-bright);border-radius:14px;
+                padding:22px 24px;width:94%;max-width:600px;max-height:calc(100vh - 32px);overflow:auto;margin:auto;
+                box-shadow:0 0 60px rgba(34,211,238,0.12),0 24px 60px rgba(0,0,0,0.5);">
+        <h3 style="margin:0 0 4px;font-size:1.02rem;">编辑事件</h3>
+        <p class="help-text" id="ev-edit-meta" style="margin:0 0 16px;font-size:0.78rem;"></p>
+
+        <div class="form-group" style="margin-bottom:14px;">
+            <label for="ev-edit-type" style="display:block;margin-bottom:5px;">事件类型</label>
+            <input type="text" id="ev-edit-type" class="form-control" list="ev-type-list"
+                   aria-label="事件类型" style="font-family:var(--font-mono);">
+            <datalist id="ev-type-list">
+                {% for t in event_types %}<option value="{{ t }}"></option>{% endfor %}
+            </datalist>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+            <label for="ev-edit-value" style="display:block;margin-bottom:5px;">事件值</label>
+            <input type="text" id="ev-edit-value" class="form-control"
+                   aria-label="事件值" style="font-family:var(--font-mono);">
+        </div>
+
+        {# 优先级与"应用到子事件"同一行: 输入框 + 勾选 #}
+        <div class="form-group" style="margin-bottom:6px;">
+            <label for="ev-edit-priority" style="display:block;margin-bottom:5px;">优先级</label>
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+                <input type="number" id="ev-edit-priority" class="form-control" min="0" max="1000" step="1"
+                       aria-label="事件优先级"
+                       style="width:120px;flex:0 0 auto;font-family:var(--font-mono);">
+                <label for="ev-edit-cascade"
+                       style="display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;
+                              font-size:0.84rem;color:var(--text-muted);user-select:none;
+                              flex:1 1 auto;min-width:0;">
+                    <input type="checkbox" id="ev-edit-cascade"
+                           style="flex:0 0 auto;accent-color:var(--accent);width:15px;height:15px;cursor:pointer;">
+                    <span style="white-space:nowrap;">同时应用到它的所有子事件</span>
+                </label>
+            </div>
+            <p class="help-text" style="margin:6px 0 0;font-size:0.76rem;">0~1000，数字越大越先被处理</p>
+        </div>
+
+        <div id="ev-edit-error" style="display:none;padding:8px 12px;background:rgba(239,68,68,0.12);
+             color:var(--danger);border-radius:var(--radius-sm);font-size:0.82rem;margin:10px 0 0;"></div>
+
+        {# ── 危险操作区: 与表单分开, 三个删除按钮等宽一行 ── #}
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(27,42,74,0.75);">
+            <p style="margin:0 0 9px;font-size:0.76rem;letter-spacing:0.5px;color:var(--text-faint);">
+                危险操作 · 删除后不可恢复
+            </p>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+                <button type="button" class="btn btn-sm btn-danger"
+                        style="font-size:0.74rem;padding:7px 6px;white-space:nowrap;"
+                        onclick="evEditDelete(false)">删除此事件</button>
+                <button type="button" class="btn btn-sm btn-danger"
+                        style="font-size:0.74rem;padding:7px 6px;white-space:nowrap;"
+                        onclick="evEditDeleteChildren()">仅删所有子事件</button>
+                <button type="button" class="btn btn-sm btn-danger"
+                        style="font-size:0.74rem;padding:7px 6px;white-space:nowrap;"
+                        onclick="evEditDelete(true)">删除此事件及所有子事件</button>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:9px;justify-content:flex-end;margin-top:18px;">
+            <button type="button" class="btn btn-secondary" onclick="evEditClose()">取消</button>
+            <button type="button" class="btn btn-primary" id="ev-edit-save" onclick="evEditSave()">保存</button>
+        </div>
+    </div>
+</div>
+
+<div id="eq-toast" style="display:none;position:fixed;right:22px;bottom:22px;z-index:1400;
+        padding:10px 16px;border-radius:var(--radius-sm);font-size:0.86rem;max-width:420px;
+        background:var(--surface);border:1px solid var(--border-bright);
+        box-shadow:0 10px 30px rgba(0,0,0,0.45);"></div>
+
+<script>
+// ══════════ 自检:页面脚本异常 / 旧缓存时, 把原因直接摆到屏幕上 ══════════
+// 背景:用户报"按钮点不动"但本地一切正常, 十有八九是浏览器拿到了旧页面或者页面脚本
+// 在某个位置抛了异常(此时 onclick 引用的函数未定义, 点击自然毫无反应)。
+// 这里把未知异常画成右上角红条, 并在页面上提供 FS3SelfCheck() 自检。
+(function () {
+    var BUILD = window.FS3_BUILD || 'unknown';
+    function panel(msg) {
+        var el = document.getElementById('fs3-errbar');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'fs3-errbar';
+            el.style.cssText = 'position:fixed;top:64px;right:16px;z-index:9999;max-width:520px;' +
+                'background:rgba(127,29,29,0.96);color:#fecaca;border:1px solid #ef4444;' +
+                'border-radius:10px;padding:12px 14px;font-size:0.8rem;line-height:1.6;' +
+                'font-family:var(--font-mono);white-space:pre-wrap;box-shadow:0 10px 30px rgba(0,0,0,.5);' +
+                'cursor:pointer;';
+            el.title = '点击关闭';
+            el.addEventListener('click', function () { el.remove(); });
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+    }
+    window.fs3ReportError = panel;   // 供其它脚本上报可见错误(不要静默失败)
+
+    window.FS3SelfCheck = function () {
+        var out = {
+            build: BUILD,
+            showAddModal: typeof window.showAddModal,
+            addModal: !!document.getElementById('add-modal'),
+            evEdit: !!document.getElementById('ev-edit'),
+            evEditOpen: typeof window.evEditOpen,
+            pending: (document.getElementById('ev-edit') || {}).style?.display
+        };
+        console.log('[FS3SelfCheck]', out);
+        return out;
+    };
+    window.addEventListener('error', function (e) {
+        panel('页面脚本报错(构建 ' + BUILD + ')：\n' + (e.message || e.error) +
+              '\n位置: ' + (e.filename || '?') + ':' + (e.lineno || 0) +
+              '\n\n如果是旧页面, 请 Ctrl+F5 强刷后重试。');
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+        panel('未处理的异步错误(构建 ' + BUILD + ')：\n' + (e.reason && (e.reason.message || e.reason)));
+    });
+    // 弹窗统一挂到 <body> 下: 避免被 .container(position:relative;z-index:1) 这类
+    // 层叠上下文影响, 也避免弹窗被随内容滚动的容器裁切
+    // 弹窗打开时隐藏页脚: 短页面(如白名单 tab)不滚动时, 页脚那行
+    // "FLOWSCAN · EVENT-DRIVEN …" 正好停在视口底部, 会和弹窗的 关闭/导入 按钮叠在一起。
+    (function () {
+        var IDS = ['eq-confirm', 'ev-edit', 'add-modal', 'batch-modal'];
+        function sync() {
+            var anyOpen = IDS.some(function (id) {
+                var el = document.getElementById(id);
+                return el && getComputedStyle(el).display !== 'none';
+            });
+            document.body.classList.toggle('fs3-modal-open', anyOpen);
+        }
+        function watch() {
+            IDS.forEach(function (id) {
+                var el = document.getElementById(id);
+                if (!el || el.dataset.fs3Watched) return;
+                el.dataset.fs3Watched = '1';
+                new MutationObserver(sync).observe(el, {attributes: true, attributeFilter: ['style', 'class']});
+            });
+            sync();
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', watch);
+        } else {
+            watch();
+        }
+    })();
+
+    document.addEventListener('DOMContentLoaded', function () {
+        ['eq-confirm', 'ev-edit', 'eq-toast', 'add-modal', 'batch-modal'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el && el.parentElement !== document.body) document.body.appendChild(el);
+        });
+    });
+    // 关键函数缺失(旧缓存/脚本被截断)时立刻提示, 不要让人对着死按钮发呆
+    window.addEventListener('DOMContentLoaded', function () {
+        var hasAddBtn = !!document.querySelector('[onclick*="showAddModal"]');
+        if (hasAddBtn && typeof window.showAddModal !== 'function') {
+            panel('页面脚本未加载完整：新增规则按钮无法响应。\n构建: ' + BUILD +
+                  '\n请按 Ctrl+F5 强制刷新页面。');
+        }
+    });
+})();
+
+// ══════════ 通用:确认框(页面内居中,不用原生 confirm/alert) ══════════
+var _eqConfirmResolve = null;
+function eqConfirm(title, text, okText) {
+    return new Promise(function(resolve) {
+        _eqConfirmResolve = resolve;
+        document.getElementById('eq-confirm-title').textContent = title || '确认操作';
+        document.getElementById('eq-confirm-text').textContent = text || '';
+        document.getElementById('eq-confirm-ok').textContent = okText || '删除';
+        document.getElementById('eq-confirm').style.setProperty('display', 'flex', 'important');
+    });
+}
+function eqConfirmResolve(v) {
+    document.getElementById('eq-confirm').style.setProperty('display', 'none', 'important');
+    var fn = _eqConfirmResolve;
+    _eqConfirmResolve = null;
+    if (fn) fn(!!v);
+}
+function eqToast(msg, isError) {
+    var el = document.getElementById('eq-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = isError ? 'var(--danger)' : 'var(--text)';
+    el.style.borderColor = isError ? 'rgba(239,68,68,0.6)' : 'var(--border-bright)';
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(function() { el.style.display = 'none'; }, 3200);
+}
+document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    var c = document.getElementById('eq-confirm');
+    if (c && c.style.display !== 'none') { eqConfirmResolve(false); return; }
+    var m = document.getElementById('ev-edit');
+    if (m && m.style.display !== 'none') evEditClose();
+});
+document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'eq-confirm') eqConfirmResolve(false);
+    if (e.target && e.target.id === 'ev-edit') evEditClose();
+});
+
+// ══════════ 编辑事件 ══════════
+var _evEditFp = '';
+
+function evEditOpen(fp) {
+    fp = String(fp || '').trim();
+    if (!fp) { eqToast('缺少事件指纹', true); return; }
+    fetch('/api/events/get?fp=' + encodeURIComponent(fp))
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (!d.ok) { eqToast('打开失败: ' + (d.error || '未知错误'), true); return; }
+            var ev = d.event || {};
+            _evEditFp = fp;
+            document.getElementById('ev-edit-type').value = ev.event_type || '';
+            document.getElementById('ev-edit-value').value = ev.value || '';
+            document.getElementById('ev-edit-priority').value = (d.priority === 0 ? 0 : (d.priority || 50));
+            document.getElementById('ev-edit-cascade').checked = false;
+            document.getElementById('ev-edit-error').style.display = 'none';
+            document.getElementById('ev-edit-save').disabled = false;
+            document.getElementById('ev-edit-meta').textContent =
+                '指纹 ' + fp.slice(0, 20) + '… · 来源 ' + (ev.source_tool || '?') +
+                ' · 子事件 ' + (d.children || 0) + ' 个';
+            document.getElementById('ev-edit').style.setProperty('display', 'flex', 'important');
+            setTimeout(function() { document.getElementById('ev-edit-type').focus(); }, 50);
+        })
+        .catch(function(e) { eqToast('打开失败: ' + e, true); });
+}
+
+function evEditClose() {
+    document.getElementById('ev-edit').style.setProperty('display', 'none', 'important');
+}
+
+function _evEditError(msg) {
+    var el = document.getElementById('ev-edit-error');
+    el.style.display = 'block';
+    el.textContent = msg;
+}
+
+function evEditSave() {
+    if (!_evEditFp) return;
+    var et = document.getElementById('ev-edit-type').value.trim();
+    var val = document.getElementById('ev-edit-value').value.trim();
+    var pri = parseInt(document.getElementById('ev-edit-priority').value, 10);
+    if (!et || !val) { _evEditError('事件类型和值都不能为空'); return; }
+    if (isNaN(pri) || pri < 0 || pri > 1000) { _evEditError('优先级必须是 0~1000 的整数'); return; }
+    var btn = document.getElementById('ev-edit-save');
+    btn.disabled = true;
+    fetch('/api/events/update', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            fp: _evEditFp, event_type: et, value: val, priority: pri,
+            cascade_priority: document.getElementById('ev-edit-cascade').checked
+        })
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        btn.disabled = false;
+        if (!d.ok) { _evEditError('保存失败: ' + (d.error || '未知错误')); return; }
+        var msg = '已保存（优先级 ' + d.priority + '）';
+        if (d.priority_cascaded) msg += '，子事件同步 ' + d.priority_cascaded + ' 个';
+        eqToast(msg);
+        evEditClose();
+        setTimeout(function() { location.reload(); }, 700);
+    }).catch(function(e) { btn.disabled = false; _evEditError('请求失败: ' + e); });
+}
+
+function evEditDelete(cascade) {
+    if (!_evEditFp) return;
+    var fp = _evEditFp;
+    eqConfirm(cascade ? '删除该事件及其所有子事件' : '删除此事件',
+        (cascade ? '将删除该事件以及它派生出的全部子事件' : '仅删除这一个事件（子事件会保留但失去父事件）')
+        + '，删除后不可恢复。\n\n指纹: ' + fp.slice(0, 20) + '...', '删除')
+        .then(function(ok) {
+            if (!ok) return;
+            fetch('/api/events/remove', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({fp: fp, cascade: !!cascade})
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (!d.ok) { _evEditError('删除失败: ' + (d.error || '未知错误')); return; }
+                eqToast('已删除 ' + d.removed + ' 个事件');
+                evEditClose();
+                setTimeout(function() { location.reload(); }, 700);
+            }).catch(function(e) { _evEditError('请求失败: ' + e); });
+        });
+}
+
+function evEditDeleteChildren() {
+    if (!_evEditFp) return;
+    var fp = _evEditFp;
+    eqConfirm('仅删所有子事件', '将删除该事件派生出的全部子事件，保留该事件本身。\n\n指纹: '
+        + fp.slice(0, 20) + '...', '删除').then(function(ok) {
+        if (!ok) return;
+        fetch('/api/events/remove-children', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({fp: fp})
+        }).then(function(r) { return r.json(); }).then(function(d) {
+            if (!d.ok) { _evEditError('删除失败: ' + (d.error || '未知错误')); return; }
+            eqToast('已删除 ' + d.removed + ' 个子事件');
+            evEditClose();
+            setTimeout(function() { location.reload(); }, 700);
+        }).catch(function(e) { _evEditError('请求失败: ' + e); });
+    });
+}
+
+</script>
